@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import ListaGuias from '../components/ListaGuias.astro';
+import { todosGuias } from '../lib/guias';
+import { SITE, TEMAS } from '../config';
+
+const guias = await todosGuias();
+const contagem = (t: string) => guias.filter((g) => g.data.tema === t).length;
+const temas = Object.entries(TEMAS);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    url: `${SITE.url}/`,
+    inLanguage: 'pt-BR',
+    potentialAction: { '@type': 'SearchAction', target: `${SITE.url}/busca/?q={q}`, 'query-input': 'required name=q' },
+  },
+  { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: `${SITE.url}/`, logo: `${SITE.url}/favicon.svg` },
+];
+---
+<Base title="Como pagar contas, impostos e taxas no Brasil" description={SITE.description} jsonLd={jsonLd}>
+  <section class="mb-10 rounded-3xl bg-gradient-to-br from-marca-escura to-marca px-5 py-8 text-white sm:px-8 sm:py-12">
+    <h1 class="text-[28px] font-extrabold leading-tight sm:text-[40px]">Pague certo, no prazo e sem cair em golpe</h1>
+    <p class="mt-3 max-w-xl text-[17px] text-blue-100">
+      Passo a passo para pagar IPVA, IPTU, multas, licenciamento, DAS do MEI, boletos e Pix, com prazos e links
+      para os sites oficiais.
+    </p>
+    <form action="/busca/" method="get" class="mt-6 flex max-w-xl gap-2" role="search">
+      <label for="q" class="sr-only">O que você precisa pagar?</label>
+      <input id="q" name="q" type="search" placeholder="Ex.: IPVA, DAS MEI, multa..." class="min-w-0 flex-1 rounded-xl px-4 py-3 text-slate-900" />
+      <button class="rounded-xl bg-cta px-5 py-3 font-bold text-white hover:bg-cta-escura">Buscar</button>
+    </form>
+  </section>
+
+  <h2 class="mb-4 text-2xl font-bold text-slate-900">O que você precisa pagar?</h2>
+  <ul class="mb-12 grid gap-3 sm:grid-cols-2">
+    {temas.map(([k, t]) => (
+      <li>
+        {contagem(k) > 0 ? (
+          <a href={`/${k}/`} class="flex h-full gap-3 rounded-2xl border border-slate-200 p-4 transition hover:border-marca hover:shadow-md">
+            <span class="text-3xl" aria-hidden="true">{t.icone}</span>
+            <span><span class="block font-bold text-slate-900">{t.nome}</span><span class="text-[15px] text-slate-600">{t.resumo}</span></span>
+          </a>
+        ) : (
+          <div class="flex h-full gap-3 rounded-2xl border border-dashed border-slate-200 p-4 text-slate-400">
+            <span class="text-3xl grayscale" aria-hidden="true">{t.icone}</span>
+            <span><span class="block font-bold">{t.nome}</span><span class="text-[15px]">Guias em preparação.</span></span>
+          </div>
+        )}
+      </li>
+    ))}
+  </ul>
+
+  <h2 class="mb-4 text-2xl font-bold text-slate-900">Guias mais recentes</h2>
+  <ListaGuias guias={guias.slice(0, 8)} />
+
+  <section class="mt-12 rounded-2xl bg-fundo p-5 text-[15.5px] text-slate-700">
+    <h2 class="mb-2 text-lg font-bold text-slate-900">Por que confiar no Pagamos</h2>
+    <ul class="list-disc space-y-1 pl-5">
+      <li>Cada guia cita as fontes oficiais consultadas (Receita Federal, Detran, Secretarias da Fazenda, prefeituras e Banco Central).</li>
+      <li>Mostramos a data da última atualização em todas as páginas.</li>
+      <li>Não recebemos pagamentos nem pedimos seus dados: sempre levamos você ao canal oficial.</li>
+    </ul>
+  </section>
+</Base>

@@ -1,0 +1,17 @@
+---
+// Uso no MDX: <Dica>texto</Dica> | <Dica tipo="alerta">cuidado...</Dica> | <Dica tipo="economia">...</Dica>
+interface Props { tipo?: 'ouro' | 'alerta' | 'economia'; titulo?: string }
+const { tipo = 'ouro', titulo } = Astro.props;
+const estilos = {
+  ouro: { caixa: 'bg-amber-50 border-amber-200', icone: '💡', padrao: 'Dica' },
+  alerta: { caixa: 'bg-rose-50 border-rose-200', icone: '⚠️', padrao: 'Atenção' },
+  economia: { caixa: 'bg-emerald-50 border-emerald-200', icone: '💸', padrao: 'Para economizar' },
+}[tipo];
+---
+<aside class={`not-prose my-6 flex gap-3 rounded-2xl border p-4 ${estilos.caixa}`}>
+  <span class="text-2xl leading-7" aria-hidden="true">{estilos.icone}</span>
+  <div class="text-[15.5px] leading-relaxed text-slate-800">
+    <p class="mb-1 font-bold text-slate-900">{titulo ?? estilos.padrao}</p>
+    <slot />
+  </div>
+</aside>

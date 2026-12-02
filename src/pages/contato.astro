@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config';
+---
+<Base title="Contato" description="Fale com o Pagamos: correções, sugestões de guias e pedidos sobre dados pessoais.">
+  <div class="prose prose-slate max-w-none prose-a:text-marca">
+    <h1>Contato</h1>
+    <p>Escreva para <a href={`mailto:${SITE.email}`}>{SITE.email}</a> para:</p>
+    <ul>
+      <li>apontar uma informação desatualizada (diga a página e o que mudou);</li>
+      <li>sugerir um guia novo;</li>
+      <li>fazer pedidos sobre seus dados pessoais (LGPD).</li>
+    </ul>
+    <p>
+      <strong>Importante:</strong> não emitimos guias, boletos ou 2ª via, e não conseguimos consultar débitos. Para isso,
+      use o site oficial indicado em cada guia. Nunca envie CPF, Renavam, senhas ou dados bancários por e-mail.
+    </p>
+  </div>
+</Base>

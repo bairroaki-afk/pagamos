@@ -1,0 +1,4 @@
+# Configuração do projeto Cloudflare Pages (lida a cada build)
+name = "pagamos"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"

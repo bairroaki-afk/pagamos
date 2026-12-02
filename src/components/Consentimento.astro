@@ -1,0 +1,32 @@
+---
+// Google Analytics 4 com Modo de Consentimento (LGPD).
+// Por padrão, cookies de análise e de anúncio ficam negados até o visitante aceitar.
+// A escolha fica salva no navegador (localStorage "bv-consentimento": "aceito" | "recusado").
+import { SITE } from '../config';
+const ativo = Boolean(SITE.gaId || SITE.adsenseClient);
+---
+{ativo && (
+  <>
+    <script is:inline define:vars={{ gaId: SITE.gaId }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){ dataLayer.push(arguments); }
+      window.gtag = gtag;
+      var escolha = null;
+      try { escolha = localStorage.getItem('bv-consentimento'); } catch (e) {}
+      var ok = escolha === 'aceito' ? 'granted' : 'denied';
+      gtag('consent', 'default', {
+        analytics_storage: ok, ad_storage: ok, ad_user_data: ok, ad_personalization: ok,
+        wait_for_update: 500,
+      });
+      if (gaId) {
+        gtag('js', new Date());
+        var gtm = gaId.indexOf('GTM-') === 0;
+        if (!gtm) gtag('config', gaId);
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/' + (gtm ? 'gtm.js' : 'gtag/js') + '?id=' + gaId;
+        document.head.appendChild(s);
+      }
+    </script>
+  </>
+)}

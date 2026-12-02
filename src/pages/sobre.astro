@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE, AUTOR } from '../config';
+---
+<Base title="Sobre o Pagamos" description="Quem faz o Pagamos, como os guias são escritos e conferidos em fontes oficiais, e como o site se mantém.">
+  <div class="prose prose-slate max-w-none prose-a:text-marca">
+    <h1>Sobre o Pagamos</h1>
+    <p>
+      O {SITE.name} explica, em linguagem simples, como pagar contas, impostos e taxas no Brasil: IPVA, IPTU,
+      licenciamento, multas de trânsito, DAS do MEI, DARF, boletos e Pix. Cada guia traz o passo a passo, os prazos,
+      o que acontece em caso de atraso e o link para o canal oficial.
+    </p>
+    <h2>O que o Pagamos não faz</h2>
+    <ul>
+      <li>Não emite boletos, guias ou 2ª via: indicamos onde emitir no site oficial.</li>
+      <li>Não recebe pagamentos e não pede CPF, Renavam, senha ou dados bancários.</li>
+      <li>Não é órgão público, banco nem escritório de contabilidade.</li>
+    </ul>
+    <h2 id="quem-escreve">Quem escreve</h2>
+    <p>
+      Os guias são escritos e revisados por <strong>{AUTOR.nome}</strong>, editor do site. Cada informação de prazo,
+      valor ou regra é conferida em fonte oficial (legislação, Receita Federal, Detran, Secretarias da Fazenda,
+      prefeituras e Banco Central), listada no fim de cada página. Veja a <a href="/politica-editorial/">política editorial</a>.
+    </p>
+    <h2>Como o site se mantém</h2>
+    <p>O acesso é gratuito. O site exibe anúncios do Google AdSense, identificados como publicidade.</p>
+    <h2>Fale com a gente</h2>
+    <p>Correções e sugestões: <a href="/contato/">página de contato</a>.</p>
+  </div>
+</Base>

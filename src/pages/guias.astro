@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { todosGuias, urlDe } from '../lib/guias';
+import { TEMAS } from '../config';
+
+const guias = await todosGuias();
+const grupos = Object.entries(TEMAS)
+  .map(([k, t]) => ({ k, t, lista: guias.filter((g) => g.data.tema === k) }))
+  .filter((x) => x.lista.length);
+---
+<Base title="Todos os guias de pagamento" description={`Índice com os ${guias.length} guias do Pagamos, por tema: IPVA, IPTU, multas e licenciamento, MEI, Receita Federal, boletos e Pix.`}>
+  <h1 class="mb-6 text-[28px] font-extrabold text-slate-900">Todos os guias</h1>
+  {grupos.map(({ k, t, lista }) => (
+    <section class="mb-8">
+      <h2 class="mb-2 text-xl font-bold"><a href={`/${k}/`} class="hover:text-marca">{t.icone} {t.nome}</a></h2>
+      <ul class="list-disc space-y-1 pl-5">
+        {lista.map((g) => <li><a href={urlDe(g)} class="text-marca hover:underline">{g.data.h1 ?? g.data.title}</a></li>)}
+      </ul>
+    </section>
+  ))}
+</Base>

@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config';
+---
+<Base title="Termos de Uso" description="Condições de uso do Pagamos: natureza informativa dos guias, responsabilidades, direitos autorais e links externos.">
+  <div class="prose prose-slate max-w-none prose-a:text-marca">
+    <h1>Termos de Uso</h1>
+    <p><em>Última atualização: 2 de dezembro de 2026.</em></p>
+    <p>Ao acessar o {SITE.name} ({SITE.url}), você concorda com estes termos.</p>
+
+    <h2>1. Conteúdo informativo</h2>
+    <p>
+      Os guias têm caráter informativo e geral. Prazos, valores, alíquotas e regras de pagamento mudam todo ano e variam por estado e município. Antes de pagar, confirme as informações no site oficial do órgão responsável. O conteúdo não substitui orientação de contador ou advogado.
+    </p>
+
+    <h2>2. Responsabilidade</h2>
+    <p>
+      O {SITE.name} não emite guias, não recebe pagamentos e não responde por serviços prestados por terceiros, nem por decisões tomadas com base no conteúdo do site. Fazemos o possível para manter as
+      informações corretas, mas não garantimos que estejam sempre completas ou atualizadas.
+    </p>
+
+    <h2>3. Direitos autorais</h2>
+    <p>
+      Textos, tabelas e a organização do conteúdo pertencem ao {SITE.name}. É permitido citar trechos curtos com
+      link para a página original. A cópia integral ou a republicação sem autorização não é permitida.
+    </p>
+
+    <h2>4. Links e publicidade</h2>
+    <p>
+      O site exibe anúncios de terceiros e pode conter links externos. A presença de um anúncio ou link não
+      significa recomendação. Veja a <a href="/politica-de-privacidade/">Política de Privacidade</a> para saber
+      como cookies de publicidade funcionam.
+    </p>
+
+    <h2>5. Uso adequado</h2>
+    <p>Não é permitido usar o site para atividades ilegais, tentar comprometer sua segurança ou coletar conteúdo em massa de forma automatizada que prejudique o funcionamento do serviço.</p>
+
+    <h2>6. Alterações e foro</h2>
+    <p>
+      Estes termos podem mudar a qualquer momento; a versão em vigor é a publicada nesta página. Aplica-se a
+      legislação brasileira. Dúvidas: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+    </p>
+  </div>
+</Base>

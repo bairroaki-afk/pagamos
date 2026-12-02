@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config';
+---
+<Base title="Política de Privacidade" description="Como o Pagamos trata dados pessoais e cookies, incluindo publicidade do Google AdSense, conforme a LGPD.">
+  <div class="prose prose-slate max-w-none prose-a:text-marca">
+    <h1>Política de Privacidade</h1>
+    <p><em>Última atualização: 2 de dezembro de 2026.</em></p>
+    <p>
+      Esta política explica como o {SITE.name} ({SITE.url}) trata dados pessoais dos visitantes, de acordo com a
+      Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).
+    </p>
+
+    <h2>1. Dados que coletamos</h2>
+    <ul>
+      <li><strong>Dados de navegação:</strong> endereço IP, tipo de navegador, páginas visitadas, data e hora de acesso, coletados automaticamente pela infraestrutura de hospedagem (Cloudflare) para segurança e estatísticas.</li>
+      <li><strong>Dados enviados por você:</strong> o que você escrever quando nos manda um e-mail. Esses dados servem só para responder ao seu contato e são apagados a pedido. Nunca pedimos CPF, Renavam, senhas ou dados bancários.</li>
+      <li><strong>Cookies e identificadores:</strong> usados por nós e por parceiros de publicidade, conforme a seção 3.</li>
+    </ul>
+    <p>Não pedimos dados sensíveis e não vendemos dados pessoais.</p>
+
+    <h2>2. Para que usamos os dados</h2>
+    <ul>
+      <li>Manter o site no ar, seguro e protegido contra abusos;</li>
+      <li>Entender quais conteúdos são mais úteis e melhorar os guias;</li>
+      <li>Responder mensagens enviadas por você;</li>
+      <li>Exibir anúncios que mantêm o site gratuito.</li>
+    </ul>
+
+    <h2>3. Cookies e publicidade (Google AdSense)</h2>
+    <p>
+      Usamos o Google AdSense para exibir anúncios. Fornecedores terceiros, incluindo o Google, usam cookies para
+      exibir anúncios com base em visitas anteriores do usuário a este e a outros sites. O cookie de publicidade
+      do Google permite que ele e seus parceiros exibam anúncios com base nas suas visitas a este site e/ou a
+      outros sites na internet.
+    </p>
+    <ul>
+      <li>Você pode desativar a publicidade personalizada nas <a href="https://adssettings.google.com" rel="nofollow noopener" target="_blank">Configurações de anúncios do Google</a>.</li>
+      <li>Também é possível desativar cookies de fornecedores terceiros em <a href="https://www.aboutads.info/choices/" rel="nofollow noopener" target="_blank">www.aboutads.info</a>.</li>
+      <li>Saiba mais em <a href="https://policies.google.com/technologies/ads?hl=pt-BR" rel="nofollow noopener" target="_blank">Como o Google usa cookies em publicidade</a>.</li>
+    </ul>
+    <p>Você pode bloquear ou apagar cookies nas configurações do seu navegador. Alguns recursos podem deixar de funcionar.</p>
+
+    <h3>Google Analytics</h3>
+    <p>
+      Usamos o Google Analytics 4 para entender quantas pessoas visitam o site, de onde vêm e quais páginas são mais
+      úteis. Os cookies de análise e de publicidade só são ativados depois que você clica em "Aceitar" no aviso de
+      cookies. Se recusar, o Google recebe apenas sinais sem cookies, conforme o Modo de Consentimento do Google.
+      Você pode mudar a escolha a qualquer momento pelo link "Preferências de cookies", no rodapé.
+    </p>
+
+    <h2>4. Compartilhamento</h2>
+    <p>
+      Dados podem ser tratados por fornecedores que operam o site: Cloudflare (hospedagem e segurança) e Google
+      (publicidade e estatísticas de busca). Esses fornecedores podem processar dados fora do Brasil, com
+      salvaguardas previstas na LGPD. Também podemos compartilhar dados quando exigido por lei ou ordem judicial.
+    </p>
+
+    <h2>5. Por quanto tempo guardamos</h2>
+    <p>
+      Mensagens de contato são guardadas pelo tempo necessário para responder e por até 12 meses. Registros de
+      acesso seguem os prazos dos fornecedores de hospedagem e o Marco Civil da Internet.
+    </p>
+
+    <h2>6. Seus direitos</h2>
+    <p>
+      Pela LGPD, você pode pedir confirmação de tratamento, acesso, correção, anonimização, eliminação e
+      informações sobre compartilhamento dos seus dados, além de revogar consentimentos. Envie o pedido para
+      <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+    </p>
+
+    <h2>7. Links externos</h2>
+    <p>Os guias têm links para sites oficiais e de terceiros. Não respondemos pelas práticas de privacidade desses sites.</p>
+
+    <h2>8. Alterações</h2>
+    <p>Esta política pode ser atualizada. A data no topo indica a versão em vigor.</p>
+  </div>
+</Base>

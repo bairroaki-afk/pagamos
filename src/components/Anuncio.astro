@@ -1,0 +1,16 @@
+---
+// Bloco de anúncio do AdSense. Só aparece quando adsenseClient e o slot estão configurados
+// (sem slot, valem os "Anúncios automáticos" do painel). Altura mínima evita CLS.
+import { SITE } from '../config';
+interface Props { posicao: 'topo' | 'meio' | 'fim' }
+const { posicao } = Astro.props;
+const slot = SITE.adsenseSlots[posicao];
+const ativo = Boolean(SITE.adsenseClient && slot);
+---
+{ativo && (
+  <aside class="my-8 min-h-[280px] overflow-hidden rounded-xl bg-slate-50" aria-label="Publicidade">
+    <p class="px-3 pt-2 text-[11px] uppercase tracking-wider text-slate-400">Publicidade</p>
+    <ins class="adsbygoogle block" style="display:block" data-ad-client={SITE.adsenseClient} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </aside>
+)}

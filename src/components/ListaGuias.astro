@@ -1,0 +1,19 @@
+---
+import { TEMAS, ESTADOS } from '../config';
+import { urlDe, type Guia } from '../lib/guias';
+interface Props { guias: Guia[] }
+const { guias } = Astro.props;
+---
+<ul class="grid gap-3 sm:grid-cols-2">
+  {guias.map((g) => (
+    <li>
+      <a href={urlDe(g)} class="block h-full rounded-2xl border border-slate-200 p-4 transition hover:border-marca hover:shadow-md">
+        <p class="text-xs font-semibold uppercase tracking-wide text-marca">
+          {TEMAS[g.data.tema].nome}{g.data.uf && ` · ${ESTADOS[g.data.uf]}`}
+        </p>
+        <p class="mt-1 font-bold leading-snug text-slate-900">{g.data.h1 ?? g.data.title}</p>
+        <p class="mt-1 line-clamp-2 text-[15px] text-slate-600">{g.data.description}</p>
+      </a>
+    </li>
+  ))}
+</ul>

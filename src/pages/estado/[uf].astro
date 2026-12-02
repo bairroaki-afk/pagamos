@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListaGuias from '../../components/ListaGuias.astro';
+import { todosGuias } from '../../lib/guias';
+import { ESTADOS } from '../../config';
+
+// Só gera a página dos estados que já têm guia próprio
+export async function getStaticPaths() {
+  const guias = await todosGuias();
+  const ufs = [...new Set(guias.map((g) => g.data.uf).filter(Boolean))] as string[];
+  return ufs.map((uf) => ({ params: { uf }, props: { guias: guias.filter((g) => g.data.uf === uf) } }));
+}
+
+const { uf } = Astro.params as { uf: string };
+const { guias } = Astro.props;
+const nome = ESTADOS[uf];
+---
+<Base title={`Impostos e taxas em ${nome}: como pagar`} description={`Guias de pagamento em ${nome}: IPVA, licenciamento, IPTU e outras taxas, com prazos, 2ª via e links oficiais.`}>
+  <nav class="mb-3 text-sm text-slate-500" aria-label="Trilha"><a href="/" class="hover:text-marca">Início</a> › {nome}</nav>
+  <h1 class="mb-6 text-[28px] font-extrabold leading-tight text-slate-900 sm:text-[36px]">Como pagar impostos e taxas em {nome}</h1>
+  <ListaGuias guias={guias} />
+</Base>

@@ -1,0 +1,40 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListaGuias from '../../components/ListaGuias.astro';
+import { todosGuias, urlDe } from '../../lib/guias';
+import { SITE, TEMAS } from '../../config';
+
+export async function getStaticPaths() {
+  const guias = await todosGuias();
+  const temas = [...new Set(guias.map((g) => g.data.tema))];
+  return temas.map((tema) => ({ params: { tema }, props: { guias: guias.filter((g) => g.data.tema === tema) } }));
+}
+
+const { tema } = Astro.params as { tema: string };
+const { guias } = Astro.props;
+const t = TEMAS[tema];
+const titulo = `${t.nome}: como pagar, prazos e 2ª via`;
+const descricao = `${guias.length} guia${guias.length > 1 ? 's' : ''} sobre ${t.nome}: ${t.resumo} Passo a passo com fontes oficiais.`.slice(0, 155);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: titulo,
+    itemListElement: guias.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.url}${urlDe(g)}`, name: g.data.h1 ?? g.data.title })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: t.nome, item: `${SITE.url}/${tema}/` },
+    ],
+  },
+];
+---
+<Base title={titulo} description={descricao} jsonLd={jsonLd}>
+  <nav class="mb-3 text-sm text-slate-500" aria-label="Trilha"><a href="/" class="hover:text-marca">Início</a> › {t.nome}</nav>
+  <h1 class="text-[28px] font-extrabold leading-tight text-slate-900 sm:text-[36px]"><span aria-hidden="true">{t.icone}</span> {t.nome}</h1>
+  <p class="mb-6 mt-2 text-lg text-slate-600">{t.resumo}</p>
+  <ListaGuias guias={guias} />
+</Base>
