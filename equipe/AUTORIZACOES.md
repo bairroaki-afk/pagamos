@@ -11,5 +11,6 @@ O que é do Dono (dinheiro, contas, contratos, marca, contato externo e risco ao
 | 02/12/2026 | Fase 2 (PWA, grupos salvos, Pix Copia e Cola) só após a revisão de 31/01/2027 com números reais | Time, 14 a 0 | idem |
 | 02/12/2026 | Plano revisado pela crítica do Dono: app com conta e retenção (grupos, convites, foto do cupom, confirmação de presença, Pix, saldo, lembretes); calculadoras como porta de entrada. Substitui a reunião 01 no que for diferente | Time, 14 a 0 | `reunioes/2026-12-02-reuniao-02.md` |
 | 02/12/2026 | Novas condições da Consultoria (LGPD, localização só da própria pessoa, segurança, teste fechado) | Time, 14 a 0 | idem |
+| 02/12/2026 | **v1 enxuta (13/12):** só grupo, convite, despesa com foto, divisão, Pix Copia e Cola e pago/pendente. Localização (opcional, desligada por padrão), saldo do mês e lembretes vão para a v1.1 (20/12), depois do teste fechado | **Dono (Flávio)**, por recomendação do Conselheiro | `reunioes/2026-12-02-reuniao-02.md`, seção 7b |
 | Pendente | Login Google (OAuth), D1 e R2 na Cloudflare, prazos de guarda dos dados, lista do teste fechado | Precisa do Dono | idem, seção 8 |
 | Pendente | Fase 3 (compra coletiva com parceiros) | Precisa de novo voto e do sim do Dono | idem |
