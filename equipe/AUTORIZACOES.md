@@ -17,5 +17,8 @@ O que é do Dono (dinheiro, contas, contratos, marca, contato externo e risco ao
 | 02/12/2026 | **Carta branca ao CEO** para decidir no lugar do Dono. Ficam fora: senhas, contas, cadastros, termos, pagamentos, mensagens, posts em nome dele, configurações de contas e o comando de subir o PG | **Dono (Flávio)** | mensagem de 02/12, 23h |
 | 02/12/2026 | Prazos de guarda: fotos de cupom 12 meses, localização 90 dias, conta apagada a pedido em até 7 dias | CEO, pela carta branca | sugestão da reunião 02 |
 | 02/12/2026 | Teste fechado: começa pelo próprio Dono. Os convidados são escolhidos e chamados por ele, porque o time não manda mensagens | CEO, pela carta branca | idem |
+| 02/12/2026 | Racha-conta: FAQ e frase "Calculado em pagamos.com.br" no resumo copiado aprovadas; taxa de serviço segue em "opcional" (padrão 0%) | CEO, pela carta branca | rodada 22h |
+| 02/12/2026 | Calculadora de desconto de multa (item de dinheiro do backlog) entra em /calculadoras/; o fator multiplicador é digitado pelo usuário até haver tabela conferida | CEO, pela carta branca | idem |
+| 02/12/2026 | Correção do guia de multas pelo art. 284, § 6º do CTB, conferida pela Qualidade no Planalto | CEO, pela carta branca (conteúdo) | idem, `checagem.md` |
 | Pendente | Login Google (OAuth), D1 e R2 na Cloudflare, prazos de guarda dos dados, lista do teste fechado | Precisa do Dono | idem, seção 8 |
 | Pendente | Fase 3 (compra coletiva com parceiros) | Precisa de novo voto e do sim do Dono | idem |

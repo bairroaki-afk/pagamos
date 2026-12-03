@@ -10,6 +10,7 @@ Data: 02/12/2026
 | multa de trânsito com desconto | /detran/multa-de-transito-com-desconto/ | Multa de trânsito com desconto de 20% ou 40%: como pagar (57) |
 | como pagar o IPVA | /ipva/como-pagar-ipva/ | Como pagar o IPVA: cota única, parcelas e atraso (49) |
 | como pagar o DAS MEI | /mei/como-pagar-das-mei/ | Como pagar o DAS MEI: passo a passo, prazo e atraso (52) |
+| calculadora desconto multa | /calculadoras/desconto-multa/ | Calculadora de desconto de multa de trânsito (20% e 40%) (56) |
 
 Titles e descriptions foram revisados e mantidos: palavra principal no início e title dentro de 60 caracteres. Sem dados de busca (Search Console ainda não foi ligado), nenhum volume é citado.
 

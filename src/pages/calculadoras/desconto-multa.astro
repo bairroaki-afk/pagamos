@@ -1,0 +1,186 @@
+---
+import Base from '../../layouts/Base.astro';
+import Dica from '../../components/mdx/Dica.astro';
+import { SITE, AUTOR } from '../../config';
+import { VALOR_NATUREZA, aplicarDesconto, formatarReais } from '../../lib/multa.js';
+
+const faq = [
+  {
+    pergunta: 'Quanto fica a multa de trânsito com 20% de desconto?',
+    resposta: 'Você paga 80% do valor da multa, desde que o pagamento seja feito até a data de vencimento que consta na notificação (CTB, art. 284, caput). Multiplique o valor da multa por 0,80 ou use a calculadora acima.',
+  },
+  {
+    pergunta: 'Quanto fica a multa com 40% de desconto?',
+    resposta: 'Você paga 60% do valor. O desconto vale para quem declara, pelo sistema de notificação eletrônica (SNE), que não vai apresentar defesa prévia nem recurso, reconhecendo a infração, e paga até o vencimento. A adesão ao sistema precisa ser feita antes do envio da notificação da autuação (CTB, art. 284, § 1º).',
+  },
+  {
+    pergunta: 'Pagar com 20% de desconto me impede de recorrer?',
+    resposta: 'O art. 284, § 2º, do CTB diz que pagar a multa não significa renunciar ao questionamento administrativo, que pode ser feito a qualquer momento, respeitado o § 1º. No desconto de 40%, a opção por não apresentar defesa nem recurso faz parte da condição. Confira as regras do seu caso na notificação e no órgão autuador.',
+  },
+  {
+    pergunta: 'O resultado da calculadora é o valor exato do boleto?',
+    resposta: 'É uma referência. Os valores por natureza vêm do art. 258 do CTB, mas o órgão autuador pode ter regra própria de arredondamento e a infração pode ter fator multiplicador. Confira o valor na notificação e pague apenas pelo canal oficial do órgão autuador ou pela Carteira Digital de Trânsito.',
+  },
+];
+
+const fontes = [
+  { nome: 'Código de Trânsito Brasileiro (Lei nº 9.503/1997), arts. 258 e 284, Planalto', url: 'https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm' },
+  { nome: 'Senatran, Ministério dos Transportes', url: 'https://www.gov.br/transportes/pt-br/assuntos/transito/senatran' },
+];
+
+const naturezas = [
+  { id: 'leve', nome: 'Leve' },
+  { id: 'media', nome: 'Média' },
+  { id: 'grave', nome: 'Grave' },
+  { id: 'gravissima', nome: 'Gravíssima' },
+];
+const linhas = naturezas.map((n) => ({
+  nome: n.nome,
+  base: formatarReais(VALOR_NATUREZA[n.id]),
+  com20: formatarReais(aplicarDesconto(VALOR_NATUREZA[n.id], 20)),
+  com40: formatarReais(aplicarDesconto(VALOR_NATUREZA[n.id], 40)),
+}));
+
+const titulo = 'Calculadora de desconto de multa de trânsito (20% e 40%)';
+const description = 'Calcule quanto fica a multa de trânsito com 20% ou 40% de desconto. Valores do CTB, sem enviar dados: o cálculo roda no seu aparelho.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.pergunta, acceptedAnswer: { '@type': 'Answer', text: f.resposta } })),
+  },
+];
+---
+<Base title={titulo} description={description} type="article" jsonLd={jsonLd}>
+  <nav class="mb-3 flex flex-wrap gap-x-1 text-sm text-slate-500" aria-label="Trilha">
+    <a href="/" class="hover:text-marca">Início</a> › <span>Calculadoras</span>
+  </nav>
+
+  <h1 class="text-[27px] font-extrabold leading-tight text-slate-900 sm:text-[36px]">Calculadora de desconto de multa de trânsito</h1>
+  <p class="mt-3 text-sm leading-relaxed text-slate-500">
+    Por <a href="/sobre/#quem-escreve" rel="author" class="font-medium text-slate-700 hover:text-marca">{AUTOR.nome}</a> · Valores de referência 2026
+  </p>
+
+  <p class="mt-5 text-[17px] leading-relaxed">
+    Com o desconto de 20%, a multa de trânsito fica em 80% do valor; com o de 40%, fica em 60%. Uma multa gravíssima de {linhas[3].base}, por exemplo, sai por {linhas[3].com20} (20%) ou {linhas[3].com40} (40%). Escolha o tipo da multa abaixo ou digite o valor que está na notificação.
+  </p>
+
+  <section class="mt-6 rounded-2xl border border-marca/20 bg-marca-clara p-4 sm:p-5" aria-label="Calculadora">
+    <form id="calc" class="grid gap-4" novalidate>
+      <div>
+        <label for="tipo" class="block text-sm font-bold text-slate-900">Tipo da multa</label>
+        <select id="tipo" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]">
+          <option value="">Escolha...</option>
+          {naturezas.map((n) => <option value={n.id}>{n.nome} ({formatarReais(VALOR_NATUREZA[n.id])})</option>)}
+          <option value="outro">Outro valor (digitar)</option>
+        </select>
+      </div>
+      <div id="campo-fator" hidden>
+        <label for="fator" class="block text-sm font-bold text-slate-900">Fator multiplicador da infração</label>
+        <input id="fator" type="number" inputmode="numeric" min="1" step="1" value="1" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        <p class="mt-1 text-sm text-slate-600">Deixe 1 se a infração não tiver fator multiplicador. Se tiver, ele aparece no artigo da infração e na notificação.</p>
+      </div>
+      <div id="campo-valor" hidden>
+        <label for="valor" class="block text-sm font-bold text-slate-900">Valor da multa na notificação (R$)</label>
+        <input id="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 293,47" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+      </div>
+    </form>
+
+    <div id="resultado" class="mt-4" aria-live="polite" hidden>
+      <dl class="grid gap-2 sm:grid-cols-3">
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Valor da multa</dt><dd id="r-valor" class="text-xl font-extrabold text-slate-900"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Com 20% de desconto</dt><dd id="r-20" class="text-xl font-extrabold text-marca-escura"></dd><dd id="e-20" class="text-sm text-slate-600"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Com 40% de desconto (SNE)</dt><dd id="r-40" class="text-xl font-extrabold text-marca-escura"></dd><dd id="e-40" class="text-sm text-slate-600"></dd></div>
+      </dl>
+      <p class="mt-3 text-sm text-slate-700">Referência de cálculo. Confira o valor na notificação antes de pagar. Nada do que você digita sai do seu aparelho nem é guardado.</p>
+    </div>
+    <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden>Digite um valor válido, como 293,47.</p>
+  </section>
+
+  <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
+    <h2>Valores da multa por natureza e com desconto</h2>
+    <p>O art. 258 do Código de Trânsito Brasileiro (CTB) fixa o valor da multa por natureza da infração. A tabela mostra esses valores e o resultado de cada desconto, com os valores de referência de 2026.</p>
+    <table>
+      <thead><tr><th>Natureza</th><th>Valor (art. 258)</th><th>Com 20% (paga 80%)</th><th>Com 40% (paga 60%)</th></tr></thead>
+      <tbody>
+        {linhas.map((l) => <tr><td>{l.nome}</td><td>{l.base}</td><td>{l.com20}</td><td>{l.com40}</td></tr>)}
+      </tbody>
+    </table>
+    <p>Algumas infrações têm fator multiplicador, previsto no próprio CTB para aquela infração (art. 258, § 2º). Nesse caso, o desconto incide sobre o valor já multiplicado. A calculadora aceita o fator que você informar; na dúvida, digite o valor da notificação.</p>
+
+    <h2>Como funcionam os dois descontos</h2>
+    <ul>
+      <li><strong>20%:</strong> pagamento até a data de vencimento expressa na notificação, por 80% do valor (art. 284, caput).</li>
+      <li><strong>40%:</strong> o condutor declara, pelo sistema de notificação eletrônica (SNE), que não vai apresentar defesa prévia nem recurso, reconhecendo a infração, e paga 60% do valor até o vencimento. A adesão ao sistema precisa ser feita antes do envio da notificação da autuação (art. 284, § 1º). O § 6º do mesmo artigo estende o desconto a quem cumpriu esses requisitos mesmo que o órgão autuador não tenha aderido ao SNE.</li>
+    </ul>
+    <p>O valor resultante é uma referência: o órgão autuador pode arredondar os centavos de outro modo. Confira o valor na notificação.</p>
+    <p>Para o passo a passo completo, prazos de defesa e formas de pagamento, leia o guia <a href="/detran/multa-de-transito-com-desconto/">como pagar multa de trânsito com desconto</a>.</p>
+  </div>
+
+  <div class="mt-6">
+    <Dica tipo="alerta" titulo="Golpe do boleto falso de multa">
+      Boletos e links de multa enviados por SMS, WhatsApp ou e-mail são um golpe comum, com site e código de barras falsos. Pague somente pelo aplicativo ou site oficial do órgão que aplicou a multa (Detran, prefeitura, DER ou PRF) ou pela Carteira Digital de Trânsito, e confira se o beneficiário do boleto é o órgão de trânsito. Nenhum órgão de trânsito exige pagamento por mensagem com link.
+    </Dica>
+  </div>
+
+  <section class="mt-10">
+    <h2 class="mb-4 text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200">
+      {faq.map((f) => (
+        <details class="group p-4">
+          <summary class="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-slate-900">
+            <span>{f.pergunta}</span><span class="mt-0.5 text-xl leading-5 text-marca transition group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-2 text-slate-700">{f.resposta}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="mt-8 rounded-2xl border border-slate-200 p-4">
+    <h2 class="mb-2 text-lg font-bold text-slate-900">Fontes oficiais consultadas</h2>
+    <ul class="list-disc space-y-1 pl-5 text-[15px]">
+      {fontes.map((f) => <li><a href={f.url} rel="nofollow noopener" target="_blank" class="text-marca hover:underline">{f.nome}</a></li>)}
+    </ul>
+    <p class="mt-3 text-sm text-slate-600">Conferido em 02/12/2026. Valores de referência 2026.</p>
+  </section>
+
+  <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+    Prazos, valores e regras mudam e variam conforme o órgão autuador. Antes de pagar, confira na notificação e no site oficial. O {SITE.name} não emite guias nem recebe pagamentos.
+  </p>
+</Base>
+
+<script>
+  import { VALOR_NATUREZA, valorPorNatureza, calcular, parseReais, formatarReais } from '../../lib/multa.js';
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
+  const tipo = $('tipo'), fator = $('fator'), valor = $('valor');
+
+  function atualizar() {
+    const t = tipo.value;
+    $('campo-valor').hidden = t !== 'outro';
+    $('campo-fator').hidden = !(t in VALOR_NATUREZA);
+    $('erro').hidden = true;
+    let centavos: number | null = null;
+    if (t in VALOR_NATUREZA) {
+      const f = Number(fator.value);
+      centavos = Number.isSafeInteger(f) && f >= 1 && f <= 1000 ? valorPorNatureza(t, f) : null;
+      if (centavos === null) { $('erro').textContent = 'Digite um fator inteiro, de 1 a 1000.'; $('erro').hidden = false; }
+    } else if (t === 'outro' && valor.value.trim()) {
+      centavos = parseReais(valor.value);
+      if (centavos === null) { $('erro').textContent = 'Digite um valor válido, como 293,47.'; $('erro').hidden = false; }
+    }
+    if (centavos === null) { $('resultado').hidden = true; return; }
+    const r = calcular(centavos);
+    $('r-valor').textContent = formatarReais(r.valor);
+    $('r-20').textContent = formatarReais(r.com20);
+    $('e-20').textContent = `Economia de ${formatarReais(r.economia20)}`;
+    $('r-40').textContent = formatarReais(r.com40);
+    $('e-40').textContent = `Economia de ${formatarReais(r.economia40)}`;
+    $('resultado').hidden = false;
+  }
+  tipo.addEventListener('change', atualizar);
+  fator.addEventListener('input', atualizar);
+  valor.addEventListener('input', atualizar);
+  $('calc').addEventListener('submit', (e) => e.preventDefault());
+</script>

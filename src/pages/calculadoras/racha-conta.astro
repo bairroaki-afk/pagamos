@@ -1,0 +1,369 @@
+---
+import Base from '../../layouts/Base.astro';
+import { AUTOR } from '../../config';
+
+const faq = [
+  {
+    q: 'Como dividir a conta quando cada um consumiu uma coisa diferente?',
+    a: 'Use o modo "Por item": cadastre cada item com o valor, marque quem consumiu e a calculadora soma o que cabe a cada pessoa. Itens compartilhados, como uma porção, são divididos só entre quem marcou.',
+  },
+  {
+    q: 'A taxa de serviço é obrigatória?',
+    a: 'A calculadora só aplica o percentual que você digitar, e o padrão é 0%. Se o estabelecimento cobra a taxa, confira na conta o percentual e se ela é opcional antes de dividir.',
+  },
+  {
+    q: 'Como ficam os centavos que sobram?',
+    a: 'Quando o valor não divide exato, os centavos que sobram vão um a um para as primeiras pessoas da lista. Assim, R$ 100,00 entre 3 pessoas fica R$ 33,34, R$ 33,33 e R$ 33,33, e a soma sempre fecha no total.',
+  },
+  {
+    q: 'Meus dados ficam salvos ou são enviados para algum lugar?',
+    a: 'Não. O cálculo acontece no seu navegador, nada é enviado a servidor e nada é guardado. Ao fechar ou atualizar a página, os valores somem.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+<Base
+  title="Racha-conta: calculadora para dividir a conta"
+  description="Divida a conta entre amigos em segundos: igual ou por item, com taxa de serviço opcional e resumo pronto para o WhatsApp. Nada sai do seu celular."
+  jsonLd={jsonLd}
+>
+  <p class="text-sm text-slate-600"><a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> / Racha-conta</p>
+  <h1 class="mt-1 text-[28px] font-extrabold leading-tight text-slate-900">Calculadora racha-conta: divida a conta entre amigos</h1>
+  <p class="mt-3 text-slate-700">
+    Para dividir a conta entre amigos, some o total (com a taxa de serviço, se houver), divida pelo número de pessoas e acerte os centavos que sobram.
+    A calculadora abaixo faz isso por você, dividindo igualmente ou por item consumido.
+  </p>
+  <p class="mt-1 text-sm text-slate-600">Por {AUTOR.nome}</p>
+
+  <section id="racha" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora racha-conta">
+    <div role="tablist" aria-label="Modo de divisão" class="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1">
+      <button type="button" role="tab" id="aba-igual" aria-selected="true" aria-controls="painel-igual" class="min-h-[44px] rounded-lg px-3 text-[15px] font-semibold aria-selected:bg-white aria-selected:text-marca-escura aria-selected:shadow-sm text-slate-700">Dividir igual</button>
+      <button type="button" role="tab" id="aba-itens" aria-selected="false" aria-controls="painel-itens" class="min-h-[44px] rounded-lg px-3 text-[15px] font-semibold aria-selected:bg-white aria-selected:text-marca-escura aria-selected:shadow-sm text-slate-700">Por item</button>
+    </div>
+
+    <div id="painel-igual" role="tabpanel" aria-labelledby="aba-igual" class="mt-4">
+      <label for="total" class="block text-[15px] font-semibold text-slate-800">Total da conta (R$)</label>
+      <input id="total" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 250,00" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+    </div>
+
+    <div id="painel-itens" role="tabpanel" aria-labelledby="aba-itens" class="mt-4" hidden>
+      <p class="text-[15px] font-semibold text-slate-800">Itens da conta</p>
+      <p class="text-sm text-slate-600">Digite o valor de cada item e toque em quem consumiu.</p>
+      <ul id="lista-itens" class="mt-2 grid gap-3"></ul>
+      <button type="button" id="add-item" class="mt-3 min-h-[44px] w-full rounded-xl border border-marca bg-white px-4 text-[15px] font-semibold text-marca hover:bg-marca-clara">+ Adicionar item</button>
+    </div>
+
+    <div class="mt-4">
+      <p id="rotulo-pessoas" class="text-[15px] font-semibold text-slate-800">Quantas pessoas?</p>
+      <div class="mt-1 flex items-center gap-3">
+        <button type="button" id="menos" aria-label="Menos uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">−</button>
+        <output id="qtd" aria-labelledby="rotulo-pessoas" class="min-w-[3ch] text-center font-titulo text-2xl font-bold text-slate-900">2</output>
+        <button type="button" id="mais" aria-label="Mais uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">+</button>
+      </div>
+    </div>
+
+    <details class="mt-4 rounded-xl border border-slate-200 bg-white">
+      <summary id="resumo-opcoes" class="flex min-h-[44px] cursor-pointer items-center px-3 text-[15px] font-semibold text-slate-800">Nomes, taxa de serviço e quem não paga (opcional)</summary>
+      <div class="border-t border-slate-200 p-3">
+        <label for="taxa" class="block text-[15px] font-semibold text-slate-800">Taxa de serviço (%)</label>
+        <input id="taxa" type="text" inputmode="decimal" autocomplete="off" placeholder="0" class="mt-1 h-12 w-28 rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+        <p class="mt-3 text-[15px] font-semibold text-slate-800">Pessoas</p>
+        <p id="dica-excluir" class="text-sm text-slate-600">Marque "Não paga" para quem ficou de fora da conta.</p>
+        <ul id="lista-pessoas" class="mt-2 grid gap-2"></ul>
+      </div>
+    </details>
+
+    <div id="erro" role="alert" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
+
+    <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <p id="dica" class="text-[15px] text-slate-600">Digite o total da conta para ver quanto cada pessoa paga.</p>
+      <div id="saida" hidden>
+        <p class="text-sm text-slate-600">Cada pessoa paga</p>
+        <ul id="partes" class="mt-1 divide-y divide-slate-100"></ul>
+        <p id="totais" class="mt-3 border-t border-slate-200 pt-3 text-[15px] text-slate-700"></p>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-2">
+      <button type="button" id="copiar" disabled class="min-h-[48px] rounded-xl bg-cta px-4 text-base font-bold text-white hover:bg-cta-escura disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">Copiar resumo</button>
+      <p id="copiado" role="status" class="min-h-[1.25rem] text-center text-sm text-cta-escura"></p>
+      <button type="button" disabled aria-disabled="true" class="min-h-[48px] cursor-not-allowed rounded-xl border border-slate-300 bg-slate-100 px-4 text-[15px] font-semibold text-slate-600">Salvar este grupo no app (em breve)</button>
+    </div>
+    <p class="mt-3 text-sm text-slate-700">Ferramenta de cálculo: confira os valores antes de cobrar. Nada do que você digita sai do seu celular.</p>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="mt-3 grid gap-2">
+      {faq.map((f) => (
+        <details class="rounded-xl border border-slate-200 bg-white">
+          <summary class="flex min-h-[44px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
+          <p class="px-4 pb-4 text-slate-700">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+  <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
+
+  <script>
+    import { parseValor, formatarReais, dividirIgual, dividirPorItens, montarResumo, RachaError } from '../../lib/racha.js';
+
+    const $ = (id) => document.getElementById(id);
+    const MAX_PESSOAS = 30;
+    const estado = { modo: 'igual', n: 2, nomes: [], fora: new Set(), itens: [], proximoId: 1 };
+    let textoResumo = '';
+
+    const nomeDe = (i) => (estado.nomes[i] || '').trim() || `Pessoa ${i + 1}`;
+
+    function mostrarErro(msg) {
+      const e = $('erro');
+      e.textContent = msg || '';
+      e.classList.toggle('hidden', !msg);
+    }
+
+    function lerTaxa() {
+      const t = $('taxa').value.trim().replace(',', '.');
+      if (t === '') return 0;
+      if (!/^\d+(\.\d{1,2})?$/.test(t)) throw new RachaError('Taxa de serviço inválida. Use um número, como 10 ou 12,5.');
+      return Number(t);
+    }
+
+    function desenharPessoas() {
+      const ul = $('lista-pessoas');
+      ul.textContent = '';
+      for (let i = 0; i < estado.n; i++) {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-2';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 30;
+        inp.placeholder = `Pessoa ${i + 1}`;
+        inp.value = estado.nomes[i] || '';
+        inp.setAttribute('aria-label', `Nome da pessoa ${i + 1}`);
+        inp.className = 'h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3';
+        inp.addEventListener('input', () => {
+          estado.nomes[i] = inp.value;
+          desenharChips();
+          calcular();
+        });
+        li.append(inp);
+        const lab = document.createElement('label');
+        lab.className = 'flex min-h-[44px] items-center gap-2 text-sm text-slate-700 igual-only';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'h-5 w-5';
+        cb.checked = estado.fora.has(i);
+        cb.addEventListener('change', () => {
+          cb.checked ? estado.fora.add(i) : estado.fora.delete(i);
+          calcular();
+        });
+        lab.append(cb, document.createTextNode('Não paga'));
+        li.append(lab);
+        ul.append(li);
+      }
+      $('qtd').textContent = String(estado.n);
+      $('menos').disabled = estado.n <= 1;
+      $('mais').disabled = estado.n >= MAX_PESSOAS;
+      $('menos').classList.toggle('opacity-40', estado.n <= 1);
+      $('mais').classList.toggle('opacity-40', estado.n >= MAX_PESSOAS);
+      aplicarModoNasPessoas();
+    }
+
+    function aplicarModoNasPessoas() {
+      const igual = estado.modo === 'igual';
+      document.querySelectorAll('.igual-only').forEach((el) => { el.hidden = !igual; });
+      $('dica-excluir').hidden = !igual;
+    }
+
+    function novoItem() {
+      return { id: estado.proximoId++, nome: '', valor: '', cons: new Set() };
+    }
+
+    function desenharChips() {
+      document.querySelectorAll('[data-chips]').forEach((box) => {
+        const item = estado.itens.find((x) => x.id === Number(box.dataset.chips));
+        if (!item) return;
+        box.textContent = '';
+        for (let i = 0; i < estado.n; i++) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = nomeDe(i);
+          b.setAttribute('aria-pressed', String(item.cons.has(i)));
+          b.className = 'min-h-[44px] rounded-full border border-slate-300 bg-white px-4 text-[15px] font-medium text-slate-700 aria-pressed:border-marca aria-pressed:bg-marca aria-pressed:text-white';
+          b.addEventListener('click', () => {
+            item.cons.has(i) ? item.cons.delete(i) : item.cons.add(i);
+            b.setAttribute('aria-pressed', String(item.cons.has(i)));
+            calcular();
+          });
+          box.append(b);
+        }
+      });
+    }
+
+    function desenharItens() {
+      const ul = $('lista-itens');
+      ul.textContent = '';
+      estado.itens.forEach((item, k) => {
+        const li = document.createElement('li');
+        li.className = 'rounded-xl border border-slate-200 bg-white p-3';
+        const linha = document.createElement('div');
+        linha.className = 'flex items-center gap-2';
+        const nome = document.createElement('input');
+        nome.type = 'text';
+        nome.maxLength = 40;
+        nome.placeholder = `Item ${k + 1} (opcional)`;
+        nome.value = item.nome;
+        nome.setAttribute('aria-label', `Nome do item ${k + 1}`);
+        nome.className = 'h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3';
+        nome.addEventListener('input', () => { item.nome = nome.value; calcular(); });
+        const val = document.createElement('input');
+        val.type = 'text';
+        val.inputMode = 'decimal';
+        val.autocomplete = 'off';
+        val.placeholder = 'R$ 0,00';
+        val.value = item.valor;
+        val.setAttribute('aria-label', `Valor do item ${k + 1} em reais`);
+        val.className = 'h-11 w-28 rounded-lg border border-slate-300 px-3';
+        val.addEventListener('input', () => { item.valor = val.value; calcular(); });
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.textContent = '✕';
+        rm.setAttribute('aria-label', `Remover item ${k + 1}`);
+        rm.className = 'h-11 w-11 shrink-0 rounded-lg text-slate-600 hover:bg-slate-100';
+        rm.addEventListener('click', () => {
+          estado.itens = estado.itens.filter((x) => x.id !== item.id);
+          if (estado.itens.length === 0) estado.itens.push(novoItem());
+          desenharItens();
+          calcular();
+        });
+        linha.append(nome, val, rm);
+        const chips = document.createElement('div');
+        chips.className = 'mt-2 flex flex-wrap gap-2';
+        chips.dataset.chips = String(item.id);
+        li.append(linha, chips);
+        ul.append(li);
+      });
+      desenharChips();
+    }
+
+    function mostrarResultado(r, taxaPercent) {
+      $('dica').hidden = true;
+      $('saida').hidden = false;
+      const ul = $('partes');
+      ul.textContent = '';
+      r.partes.forEach((p) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-baseline justify-between gap-3 py-2';
+        const n = document.createElement('span');
+        n.className = 'min-w-0 truncate text-slate-800';
+        n.textContent = p.nome;
+        const v = document.createElement('span');
+        v.className = 'font-titulo text-lg font-bold text-slate-900';
+        v.textContent = formatarReais(p.centavos);
+        li.append(n, v);
+        ul.append(li);
+      });
+      $('totais').textContent = r.taxa > 0
+        ? `Conta ${formatarReais(r.subtotal)} + taxa de serviço ${formatarReais(r.taxa)} = ${formatarReais(r.total)}`
+        : `Total: ${formatarReais(r.total)}`;
+      textoResumo = montarResumo({ titulo: 'Conta dividida', resultado: r, taxaPercent });
+      $('copiar').disabled = false;
+    }
+
+    function limparResultado(dica) {
+      $('saida').hidden = true;
+      $('dica').hidden = false;
+      $('dica').textContent = dica;
+      textoResumo = '';
+      $('copiar').disabled = true;
+    }
+
+    function calcular() {
+      $('copiado').textContent = '';
+      mostrarErro('');
+      try {
+        const pessoas = Array.from({ length: estado.n }, (_, i) => nomeDe(i));
+        const taxaPercent = lerTaxa();
+        if (estado.modo === 'igual') {
+          const txt = $('total').value.trim();
+          if (!txt) return limparResultado('Digite o total da conta para ver quanto cada pessoa paga.');
+          const total = parseValor(txt);
+          const excluidos = [...estado.fora].filter((i) => i < estado.n);
+          mostrarResultado(dividirIgual({ totalCentavos: total, pessoas, taxaPercent, excluidos }), taxaPercent);
+        } else {
+          const usados = estado.itens.filter((x) => x.valor.trim() !== '');
+          if (usados.length === 0) return limparResultado('Digite o valor de um item e marque quem consumiu.');
+          const itens = usados.map((x, k) => ({
+            nome: x.nome.trim() || `${estado.itens.indexOf(x) + 1}`,
+            valorCentavos: parseValor(x.valor),
+            consumidores: [...x.cons].filter((i) => i < estado.n),
+          }));
+          mostrarResultado(dividirPorItens({ pessoas, itens, taxaPercent }), taxaPercent);
+        }
+      } catch (e) {
+        if (!(e instanceof RachaError)) throw e;
+        limparResultado('Corrija o campo indicado acima para ver o resultado.');
+        mostrarErro(e.message);
+      }
+    }
+
+    function trocarModo(modo) {
+      estado.modo = modo;
+      const igual = modo === 'igual';
+      $('aba-igual').setAttribute('aria-selected', String(igual));
+      $('aba-itens').setAttribute('aria-selected', String(!igual));
+      $('painel-igual').hidden = !igual;
+      $('painel-itens').hidden = igual;
+      if (!igual && estado.itens.length === 0) { estado.itens.push(novoItem()); desenharItens(); }
+      aplicarModoNasPessoas();
+      calcular();
+    }
+
+    function mudarPessoas(delta) {
+      const n = Math.min(MAX_PESSOAS, Math.max(1, estado.n + delta));
+      if (n === estado.n) return;
+      estado.n = n;
+      desenharPessoas();
+      desenharChips();
+      calcular();
+    }
+
+    $('aba-igual').addEventListener('click', () => trocarModo('igual'));
+    $('aba-itens').addEventListener('click', () => trocarModo('itens'));
+    $('menos').addEventListener('click', () => mudarPessoas(-1));
+    $('mais').addEventListener('click', () => mudarPessoas(1));
+    $('total').addEventListener('input', calcular);
+    $('taxa').addEventListener('input', calcular);
+    $('add-item').addEventListener('click', () => { estado.itens.push(novoItem()); desenharItens(); calcular(); });
+
+    $('copiar').addEventListener('click', async () => {
+      if (!textoResumo) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(textoResumo);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = textoResumo;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      $('copiado').textContent = ok ? 'Resumo copiado. É só colar no WhatsApp.' : 'Não deu para copiar. Selecione e copie o resultado acima.';
+    });
+
+    desenharPessoas();
+    calcular();
+  </script>
+</Base>
