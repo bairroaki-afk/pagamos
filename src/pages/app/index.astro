@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Meus grupos" description="Seus grupos de divisão de contas no Pagamos." app>
+  <h1 class="font-titulo text-2xl font-extrabold text-marca-escura">Meus grupos</h1>
+  <div id="tela" class="mt-5" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <script>
+    import { chamarApi, mostrarEstado, el, CLASSE_BOTAO, CLASSE_BOTAO_2 } from '../../../app/lib/ui.js';
+
+    const tela = document.getElementById('tela')!;
+    const rotulo = (papel: string) => (papel === 'dono' ? 'Você criou este grupo' : 'Você participa');
+
+    async function carregar() {
+      tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
+      const { estado, dados } = await chamarApi('/api/grupos');
+      if (estado !== 'ok') return mostrarEstado(tela, estado, carregar);
+      const grupos: { id: string; nome: string; papel: string }[] = dados?.grupos ?? [];
+      tela.replaceChildren();
+      if (!grupos.length) {
+        tela.append(
+          el('p', { texto: 'Você ainda não está em nenhum grupo.', classe: 'text-[17px]' }),
+          el('p', { texto: 'Ou abra o link de convite que um amigo mandou.', classe: 'mt-1 text-slate-600' }),
+        );
+      } else {
+        const ul = el('ul', { classe: 'space-y-3' });
+        for (const g of grupos) {
+          ul.append(
+            el('li', {}, [
+              el('a', { classe: 'block min-h-[56px] rounded-xl border border-slate-200 bg-white px-4 py-3 hover:bg-slate-50', attrs: { href: '/app/grupo/?id=' + encodeURIComponent(g.id) } }, [
+                el('span', { texto: g.nome, classe: 'block text-[18px] font-bold text-marca-escura' }),
+                el('span', { texto: rotulo(g.papel), classe: 'block text-[15px] text-slate-600' }),
+              ]),
+            ]),
+          );
+        }
+        tela.append(ul);
+      }
+      tela.append(el('a', { texto: '+ Criar grupo', classe: CLASSE_BOTAO + ' mt-6', attrs: { href: '/app/novo-grupo/' } }));
+    }
+    carregar();
+  </script>
+</Base>

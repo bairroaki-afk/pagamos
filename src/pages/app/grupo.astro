@@ -1,0 +1,62 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Grupo" description="Despesas do grupo e quem deve a quem no Pagamos." app>
+  <a href="/app/" class="inline-flex min-h-[44px] items-center text-[16px] text-marca">&larr; Meus grupos</a>
+  <h1 id="titulo" class="font-titulo text-2xl font-extrabold text-marca-escura">Grupo</h1>
+  <div id="tela" class="mt-5" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <script>
+    import {
+      chamarApi, mostrarEstado, el, agruparDividas, fraseDivida, detalheDespesa, formatarCentavos, rotuloPessoas,
+    } from '../../../app/lib/ui.js';
+
+    const tela = document.getElementById('tela')!;
+    const titulo = document.getElementById('titulo')!;
+    const id = new URLSearchParams(location.search).get('id');
+    const H2 = 'text-[14px] font-bold uppercase tracking-wide text-slate-600';
+
+    async function carregar() {
+      if (!id) return mostrarEstado(tela, 'nao_membro');
+      tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
+      const { estado, dados } = await chamarApi('/api/grupos/' + encodeURIComponent(id));
+      if (estado !== 'ok' || !dados) return mostrarEstado(tela, estado === 'ok' ? 'erro' : estado, carregar);
+
+      titulo.textContent = dados.nome;
+      const { pendentes, pagos } = agruparDividas(dados.pagamentos, dados.membros);
+      tela.replaceChildren(el('p', { texto: rotuloPessoas(dados.membros.length), classe: 'text-slate-600' }));
+
+      tela.append(el('h2', { texto: 'Quem deve a quem', classe: H2 + ' mt-6' }));
+      if (!pendentes.length) tela.append(el('p', { texto: 'Tudo acertado.', classe: 'mt-2 text-[17px]' }));
+      else {
+        const ul = el('ul', { classe: 'mt-2 space-y-2' });
+        for (const d of pendentes) ul.append(el('li', { texto: fraseDivida(d), classe: 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[17px]' }, [
+          el('span', { texto: 'Pendente', classe: 'mt-1 block text-[14px] font-semibold text-amber-800' }),
+        ]));
+        tela.append(ul);
+      }
+      if (pagos.length) {
+        const ul = el('ul', { classe: 'mt-3 space-y-2' });
+        for (const d of pagos) ul.append(el('li', { texto: fraseDivida(d, true), classe: 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[17px]' }, [
+          el('span', { texto: 'Pago', classe: 'mt-1 block text-[14px] font-semibold text-emerald-800' }),
+        ]));
+        tela.append(ul);
+      }
+
+      tela.append(el('h2', { texto: 'Despesas', classe: H2 + ' mt-8' }));
+      if (!dados.despesas.length) tela.append(el('p', { texto: 'Nenhuma despesa ainda.', classe: 'mt-2 text-[17px]' }));
+      else {
+        const ul = el('ul', { classe: 'mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white' });
+        for (const d of dados.despesas) ul.append(el('li', { classe: 'px-4 py-3' }, [
+          el('div', { classe: 'flex items-baseline justify-between gap-3' }, [
+            el('span', { texto: d.descricao, classe: 'text-[17px] font-semibold' }),
+            el('span', { texto: formatarCentavos(d.valorCentavos), classe: 'shrink-0 text-[17px] font-bold' }),
+          ]),
+          el('span', { texto: detalheDespesa(d, dados.membros), classe: 'block text-[15px] text-slate-600' }),
+        ]));
+        tela.append(ul);
+      }
+      tela.append(el('p', { texto: 'O Pagamos não recebe nem movimenta dinheiro: o Pix vai direto de pessoa para pessoa.', classe: 'mt-8 text-[14px] text-slate-600' }));
+    }
+    carregar();
+  </script>
+</Base>

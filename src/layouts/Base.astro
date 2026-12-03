@@ -14,8 +14,9 @@ interface Props {
   jsonLd?: object[];
   noindex?: boolean;
   largo?: boolean;
+  app?: boolean;
 }
-const { title, description, type = 'website', jsonLd = [], noindex = false, largo = false } = Astro.props;
+const { title, description, type = 'website', jsonLd = [], noindex = false, largo = false, app = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 const fullTitle = title.length + SITE.name.length + 3 <= 60 ? `${title} | ${SITE.name}` : title;
 const ano = new Date().getFullYear();
@@ -32,7 +33,7 @@ const atual = Astro.url.pathname;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {app ? <meta name="robots" content="noindex, nofollow" /> : noindex && <meta name="robots" content="noindex, follow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap.xml" />
     <meta property="og:type" content={type} />
@@ -45,8 +46,8 @@ const atual = Astro.url.pathname;
     {SITE.googleVerificacao && <meta name="google-site-verification" content={SITE.googleVerificacao} />}
     {SITE.bingVerificacao && <meta name="msvalidate.01" content={SITE.bingVerificacao} />}
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
-    <Consentimento />
-    {SITE.adsenseClient && <script async src={adsSrc} crossorigin="anonymous"></script>}
+    {!app && <Consentimento />}
+    {!app && SITE.adsenseClient && <script async src={adsSrc} crossorigin="anonymous"></script>}
   </head>
   <body class="min-h-screen bg-white text-slate-800 antialiased">
     <a href="#conteudo" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">Pular para o conteúdo</a>
@@ -93,11 +94,11 @@ const atual = Astro.url.pathname;
           <a href="/anuncie/" class="py-1 hover:text-marca">Anuncie</a>
           <a href="/politica-de-privacidade/" class="py-1 hover:text-marca">Política de Privacidade</a>
           <a href="/termos-de-uso/" class="py-1 hover:text-marca">Termos de Uso</a>
-          {(SITE.gaId || SITE.adsenseClient) && <a href="#" data-abrir-cookies class="py-1 hover:text-marca">Preferências de cookies</a>}
+          {!app && (SITE.gaId || SITE.adsenseClient) && <a href="#" data-abrir-cookies class="py-1 hover:text-marca">Preferências de cookies</a>}
         </nav>
         <p class="mt-6 text-sm">© {ano} {SITE.name}. Conteúdo informativo; não somos órgão público nem banco.</p>
       </div>
     </footer>
-    <AvisoCookies />
+    {!app && <AvisoCookies />}
   </body>
 </html>
