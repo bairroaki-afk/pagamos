@@ -5,6 +5,8 @@ export const MSG_TESTE_FECHADO = 'O app do Pagamos está em teste fechado. Em br
 export const MSG_ERRO_GERAL = 'Não conseguimos carregar agora. Tente de novo.';
 export const MSG_NAO_MEMBRO = 'Você não faz parte deste grupo.';
 
+import { parseValor } from '../../src/lib/racha.js';
+
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 /** Centavos inteiros -> "R$ 1.234,56". Valor inválido vira "R$ 0,00" (nunca "NaN"). */
@@ -119,4 +121,52 @@ export function mostrarEstado(alvo, estado, aoTentar) {
     if (aoTentar) b.addEventListener('click', aoTentar);
     alvo.append(el('p', { texto: MSG_ERRO_GERAL, classe: 'text-[17px]' }), b);
   }
+}
+
+/**
+ * Texto digitado ("12,50", "1.234,56", "R$ 12") -> { ok, centavos } ou { ok:false, erro }.
+ * Sem float: usa parseValor (inteiros), que rejeita vazio, zero, negativo, letras e mais de 2 casas.
+ */
+export function reaisParaCentavos(texto) {
+  try {
+    return { ok: true, centavos: parseValor(texto) };
+  } catch (e) {
+    return { ok: false, erro: e?.message || 'Valor inválido.' };
+  }
+}
+
+/** Saldo pendente de uma pessoa: { deve, devem } em centavos inteiros (só status "pendente"; pago não conta). */
+export function saldoDoUsuario(pagamentos = [], usuarioId) {
+  let deve = 0;
+  let devem = 0;
+  for (const p of pagamentos) {
+    if (p.status !== 'pendente' || p.de === p.para) continue;
+    const v = Number(p.valorCentavos);
+    if (!Number.isInteger(v) || v <= 0) continue;
+    if (p.de === usuarioId) deve += v;
+    else if (p.para === usuarioId) devem += v;
+  }
+  return { deve, devem };
+}
+
+/** Frases do saldo: "Você deve R$ X" e/ou "Te devem R$ X"; lista vazia quando não há nada pendente. */
+export function frasesDoSaldo({ deve, devem }) {
+  const f = [];
+  if (deve > 0) f.push({ tipo: 'deve', texto: `Você deve ${formatarCentavos(deve)}` });
+  if (devem > 0) f.push({ tipo: 'devem', texto: `Te devem ${formatarCentavos(devem)}` });
+  return f;
+}
+
+/** Corpo do POST /api/despesas a partir do formulário. A divisão igual é gerada no servidor (gerarDivisoes). */
+export function montarDespesa({ grupoId, descricao, valorTexto, pagoPor, participantes, fotoChave }) {
+  const desc = String(descricao ?? '').trim();
+  if (!desc) return { ok: false, erro: 'Descreva a despesa.' };
+  if (desc.length > 120) return { ok: false, erro: 'Use até 120 caracteres na descrição.' };
+  const v = reaisParaCentavos(valorTexto);
+  if (!v.ok) return v;
+  if (!pagoPor) return { ok: false, erro: 'Escolha quem pagou.' };
+  if (!Array.isArray(participantes) || participantes.length < 1) return { ok: false, erro: 'Marque quem divide a despesa.' };
+  const corpo = { grupoId, descricao: desc, valorCentavos: v.centavos, pagoPor, participantes };
+  if (fotoChave) corpo.fotoChave = fotoChave;
+  return { ok: true, corpo };
 }

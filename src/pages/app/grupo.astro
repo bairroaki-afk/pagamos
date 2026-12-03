@@ -4,26 +4,43 @@ import Base from '../../layouts/Base.astro';
 <Base title="Grupo" description="Despesas do grupo e quem deve a quem no Pagamos." app>
   <a href="/app/" class="inline-flex min-h-[44px] items-center text-[16px] text-marca">&larr; Meus grupos</a>
   <h1 id="titulo" class="font-titulo text-2xl font-extrabold text-marca-escura">Grupo</h1>
-  <div id="tela" class="mt-5" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <div id="tela" class="mt-5 pb-24" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <div id="barra" hidden class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pt-3 backdrop-blur" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))">
+    <a id="nova-despesa" href="/app/nova-despesa/" class="mx-auto flex min-h-[48px] w-full max-w-md items-center justify-center rounded-xl bg-cta px-5 py-3 text-center text-[17px] font-bold text-white hover:opacity-90">+ Nova despesa</a>
+  </div>
   <script>
     import {
       chamarApi, mostrarEstado, el, agruparDividas, fraseDivida, detalheDespesa, formatarCentavos, rotuloPessoas,
+      saldoDoUsuario, frasesDoSaldo,
     } from '../../../app/lib/ui.js';
 
     const tela = document.getElementById('tela')!;
     const titulo = document.getElementById('titulo')!;
+    const barra = document.getElementById('barra')!;
     const id = new URLSearchParams(location.search).get('id');
     const H2 = 'text-[14px] font-bold uppercase tracking-wide text-slate-600';
 
     async function carregar() {
       if (!id) return mostrarEstado(tela, 'nao_membro');
       tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
-      const { estado, dados } = await chamarApi('/api/grupos/' + encodeURIComponent(id));
+      const [{ estado, dados }, eu] = await Promise.all([chamarApi('/api/grupos/' + encodeURIComponent(id)), chamarApi('/api/eu')]);
       if (estado !== 'ok' || !dados) return mostrarEstado(tela, estado === 'ok' ? 'erro' : estado, carregar);
 
       titulo.textContent = dados.nome;
       const { pendentes, pagos } = agruparDividas(dados.pagamentos, dados.membros);
       tela.replaceChildren(el('p', { texto: rotuloPessoas(dados.membros.length), classe: 'text-slate-600' }));
+      barra.hidden = false;
+      (document.getElementById('nova-despesa') as HTMLAnchorElement).href = '/app/nova-despesa/?grupo=' + encodeURIComponent(id);
+
+      // saldo pessoal: só aparece quando /api/eu respondeu e há algo pendente
+      if (eu.estado === 'ok' && eu.dados?.id) {
+        for (const f of frasesDoSaldo(saldoDoUsuario(dados.pagamentos, eu.dados.id))) {
+          tela.append(el('p', {
+            texto: f.texto,
+            classe: 'mt-3 rounded-xl px-4 py-3 text-[20px] font-extrabold ' + (f.tipo === 'deve' ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900'),
+          }));
+        }
+      }
 
       tela.append(el('h2', { texto: 'Quem deve a quem', classe: H2 + ' mt-6' }));
       if (!pendentes.length) tela.append(el('p', { texto: 'Tudo acertado.', classe: 'mt-2 text-[17px]' }));

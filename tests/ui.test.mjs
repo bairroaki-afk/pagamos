@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatarCentavos, escaparHtml, estadoDaResposta, dataCurta, validarNomeGrupo, agruparDividas, fraseDivida,
-  detalheDespesa, rotuloPessoas, chamarApi,
+  detalheDespesa, rotuloPessoas, chamarApi, reaisParaCentavos, saldoDoUsuario, frasesDoSaldo, montarDespesa,
 } from '../app/lib/ui.js';
 
 test('formatarCentavos usa vírgula, milhar e R$', () => {
@@ -66,4 +66,43 @@ test('dataCurta, detalheDespesa e rotuloPessoas', () => {
   assert.equal(detalheDespesa({ pagoPor: 'z', criadoEm: '2026-12-02T10:00:00Z' }, [{ usuarioId: 'z', nome: 'Zé' }]), 'pago por Zé · 02/12');
   assert.equal(rotuloPessoas(1), '1 pessoa');
   assert.equal(rotuloPessoas(5), '5 pessoas');
+});
+
+test('reaisParaCentavos: "12,50" vira 1250 sem float; entradas ruins dão erro', () => {
+  assert.deepEqual(reaisParaCentavos('12,50'), { ok: true, centavos: 1250 });
+  assert.equal(reaisParaCentavos('1.234,56').centavos, 123456);
+  assert.equal(reaisParaCentavos('R$ 0,10').centavos, 10);
+  assert.equal(reaisParaCentavos('19,9').centavos, 1990);
+  assert.equal(reaisParaCentavos('0,29').centavos, 29); // 0,29 * 100 em float dá 28,999...
+  assert.equal(reaisParaCentavos('1,005').ok, false);
+  for (const ruim of ['', 'abc', '-5', '0', '0,00', '1,2,3']) assert.equal(reaisParaCentavos(ruim).ok, false, ruim);
+  assert.ok(reaisParaCentavos('').erro);
+});
+
+test('saldoDoUsuario e frasesDoSaldo: só pendente conta, em centavos inteiros', () => {
+  const pg = [
+    { de: 'bia', para: 'ana', valorCentavos: 3334, status: 'pendente' },
+    { de: 'caio', para: 'ana', valorCentavos: 3333, status: 'pendente' },
+    { de: 'ana', para: 'bia', valorCentavos: 500, status: 'pendente' },
+    { de: 'bia', para: 'ana', valorCentavos: 9999, status: 'pago' },
+  ];
+  assert.deepEqual(saldoDoUsuario(pg, 'ana'), { deve: 500, devem: 6667 });
+  assert.deepEqual(saldoDoUsuario(pg, 'bia'), { deve: 3334, devem: 500 });
+  assert.deepEqual(saldoDoUsuario([], 'ana'), { deve: 0, devem: 0 });
+  assert.deepEqual(frasesDoSaldo({ deve: 500, devem: 6667 }).map((f) => f.texto), ['Você deve R$ 5,00', 'Te devem R$ 66,67']);
+  assert.deepEqual(frasesDoSaldo({ deve: 0, devem: 0 }), []);
+  assert.equal(frasesDoSaldo({ deve: 0, devem: 123456 })[0].texto, 'Te devem R$ 1.234,56');
+});
+
+test('montarDespesa: monta o corpo do POST e valida os campos', () => {
+  const base = { grupoId: 'g1', descricao: ' Carne ', valorTexto: '100,00', pagoPor: 'ana', participantes: ['ana', 'bia'] };
+  assert.deepEqual(montarDespesa(base), {
+    ok: true,
+    corpo: { grupoId: 'g1', descricao: 'Carne', valorCentavos: 10000, pagoPor: 'ana', participantes: ['ana', 'bia'] },
+  });
+  assert.equal(montarDespesa({ ...base, fotoChave: 'fotos/g1/x.jpg' }).corpo.fotoChave, 'fotos/g1/x.jpg');
+  assert.equal(montarDespesa({ ...base, descricao: '  ' }).ok, false);
+  assert.equal(montarDespesa({ ...base, valorTexto: 'abc' }).ok, false);
+  assert.equal(montarDespesa({ ...base, pagoPor: '' }).ok, false);
+  assert.equal(montarDespesa({ ...base, participantes: [] }).ok, false);
 });

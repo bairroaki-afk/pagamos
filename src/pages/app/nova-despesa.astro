@@ -1,0 +1,110 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Nova despesa" description="Lance uma despesa e divida entre os membros do grupo no Pagamos." app>
+  <a id="voltar" href="/app/" class="inline-flex min-h-[44px] items-center text-[16px] text-marca">&larr; Voltar ao grupo</a>
+  <h1 class="font-titulo text-2xl font-extrabold text-marca-escura">Nova despesa</h1>
+  <div id="tela" class="mt-5 pb-8" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <script>
+    import { chamarApi, mostrarEstado, el, montarDespesa, CLASSE_BOTAO } from '../../../app/lib/ui.js';
+
+    const tela = document.getElementById('tela')!;
+    const grupoId = new URLSearchParams(location.search).get('grupo');
+    const ROTULO = 'block text-[16px] font-semibold';
+    const CAMPO = 'mt-2 block min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-4 text-[17px]';
+    const LINHA = 'flex min-h-[48px] items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-[17px]';
+    const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
+    const LIMITE = 5 * 1024 * 1024;
+
+    if (grupoId) (document.getElementById('voltar') as HTMLAnchorElement).href = '/app/grupo/?id=' + encodeURIComponent(grupoId);
+
+    async function carregar() {
+      if (!grupoId) return mostrarEstado(tela, 'nao_membro');
+      tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
+      const [{ estado, dados }, eu] = await Promise.all([chamarApi('/api/grupos/' + encodeURIComponent(grupoId)), chamarApi('/api/eu')]);
+      if (estado !== 'ok' || !dados) return mostrarEstado(tela, estado === 'ok' ? 'erro' : estado, carregar);
+      montar(dados.membros, eu.estado === 'ok' ? eu.dados?.id : null);
+    }
+
+    function montar(membros: { usuarioId: string; nome: string }[], euId: string | null) {
+      const form = el('form', { attrs: { novalidate: '' } });
+      const erro = el('p', { classe: 'mt-2 min-h-[1.5rem] text-[15px] font-medium text-red-700', attrs: { role: 'alert', id: 'erro' } });
+
+      const desc = el('input', { classe: CAMPO, attrs: { id: 'desc', type: 'text', maxlength: '120', autocomplete: 'off', enterkeyhint: 'next', placeholder: 'Ex.: Carne do churrasco' } }) as HTMLInputElement;
+      const valor = el('input', { classe: CAMPO, attrs: { id: 'valor', type: 'text', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Ex.: 12,50' } }) as HTMLInputElement;
+
+      const pagou = el('select', { classe: CAMPO, attrs: { id: 'pagou' } }) as HTMLSelectElement;
+      for (const m of membros) {
+        const o = el('option', { texto: m.usuarioId === euId ? m.nome + ' (você)' : m.nome, attrs: { value: m.usuarioId } }) as HTMLOptionElement;
+        if (m.usuarioId === euId) o.selected = true;
+        pagou.append(o);
+      }
+
+      const caixas: HTMLInputElement[] = [];
+      const divide = el('div', { classe: 'mt-2 space-y-2' });
+      for (const m of membros) {
+        const c = el('input', { classe: 'h-6 w-6 shrink-0 accent-[var(--color-marca,#0f766e)]', attrs: { type: 'checkbox', value: m.usuarioId, checked: '' } }) as HTMLInputElement;
+        caixas.push(c);
+        divide.append(el('label', { classe: LINHA }, [c, el('span', { texto: m.usuarioId === euId ? m.nome + ' (você)' : m.nome })]));
+      }
+
+      // foto: o consentimento vem ANTES do seletor de arquivo
+      const consent = el('input', { classe: 'mt-1 h-6 w-6 shrink-0', attrs: { id: 'consent', type: 'checkbox' } }) as HTMLInputElement;
+      const arquivo = el('input', { classe: CAMPO + ' py-2', attrs: { id: 'foto', type: 'file', accept: 'image/jpeg,image/png,image/webp', disabled: '' } }) as HTMLInputElement;
+      const avisoFoto = el('p', { classe: 'mt-2 text-[15px] text-slate-700', attrs: { role: 'status' } });
+      consent.addEventListener('change', () => { arquivo.disabled = !consent.checked; if (!consent.checked) arquivo.value = ''; });
+
+      const enviar = el('button', { texto: 'Lançar despesa', classe: CLASSE_BOTAO + ' mt-4', attrs: { type: 'submit' } }) as HTMLButtonElement;
+
+      form.append(
+        el('label', { texto: 'Descrição', classe: ROTULO, attrs: { for: 'desc' } }), desc,
+        el('label', { texto: 'Valor (R$)', classe: ROTULO + ' mt-5', attrs: { for: 'valor' } }), valor,
+        el('label', { texto: 'Quem pagou', classe: ROTULO + ' mt-5', attrs: { for: 'pagou' } }), pagou,
+        el('p', { texto: 'Dividir igualmente entre', classe: ROTULO + ' mt-5' }), divide,
+        el('p', { texto: 'Foto do cupom (opcional)', classe: ROTULO + ' mt-6' }),
+        el('label', { classe: 'mt-2 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[16px]' }, [
+          consent,
+          el('span', { texto: 'Concordo em anexar a foto. Ela fica visível só para os membros deste grupo, e posso apagá-la depois.' }),
+        ]),
+        arquivo, avisoFoto, erro, enviar,
+        el('p', { texto: 'O Pagamos não recebe nem movimenta dinheiro: o Pix vai direto de pessoa para pessoa.', classe: 'mt-6 text-[14px] text-slate-600' }),
+      );
+      tela.replaceChildren(form);
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        erro.textContent = '';
+        const participantes = caixas.filter((c) => c.checked).map((c) => c.value);
+        const v = montarDespesa({ grupoId, descricao: desc.value, valorTexto: valor.value, pagoPor: pagou.value, participantes });
+        if (!v.ok) { erro.textContent = v.erro ?? ''; return; }
+        enviar.disabled = true;
+
+        const f = consent.checked ? arquivo.files?.[0] : null;
+        if (f) {
+          if (!TIPOS.includes(f.type)) { enviar.disabled = false; erro.textContent = 'Use uma foto JPG, PNG ou WebP.'; return; }
+          if (f.size > LIMITE) { enviar.disabled = false; erro.textContent = 'A foto passou de 5 MB. Escolha uma menor.'; return; }
+          avisoFoto.textContent = 'Enviando a foto…';
+          const up = await chamarApi('/api/grupos/' + encodeURIComponent(grupoId!) + '/fotos', { method: 'POST', body: f, headers: { 'content-type': f.type } });
+          if (up.estado === 'teste_fechado') return mostrarEstado(tela, 'teste_fechado');
+          if (up.estado === 'ok' && up.dados?.chave) v.corpo.fotoChave = up.dados.chave;
+          else {
+            enviar.disabled = false;
+            avisoFoto.textContent = '';
+            erro.textContent = up.estado === 'erro'
+              ? 'As fotos ainda não estão disponíveis ou a conexão falhou. Desmarque a foto para lançar sem ela, ou tente de novo.'
+              : 'Não foi possível enviar a foto. Desmarque a foto para lançar sem ela.';
+            return;
+          }
+        }
+
+        const r = await chamarApi('/api/despesas', { method: 'POST', body: JSON.stringify(v.corpo) });
+        if (r.estado === 'teste_fechado' || r.estado === 'nao_membro') return mostrarEstado(tela, r.estado);
+        if (r.estado === 'ok') { location.href = '/app/grupo/?id=' + encodeURIComponent(grupoId!); return; }
+        enviar.disabled = false;
+        avisoFoto.textContent = '';
+        erro.textContent = (r.dados && typeof r.dados.erro === 'string' && r.dados.erro) || 'Não foi possível lançar. Seus dados continuam aqui, tente de novo.';
+      });
+    }
+    carregar();
+  </script>
+</Base>

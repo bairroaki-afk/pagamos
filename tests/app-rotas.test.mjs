@@ -9,6 +9,7 @@ import { onRequestPost as entrar } from '../functions/api/convites/[codigo].js';
 import { onRequestPost as postDespesa } from '../functions/api/despesas/index.js';
 import { onRequestPost as marcarPago } from '../functions/api/pagamentos/[id]/pago.js';
 import { onRequestDelete as apagarConta } from '../functions/api/conta.js';
+import { onRequestGet as getEu } from '../functions/api/eu.js';
 
 // Mesmo adaptador D1 sobre node:sqlite usado em app-servico.test.mjs
 function criarBanco() {
@@ -254,4 +255,14 @@ test('foto já anexada a outra despesa: 409 com mensagem simples (sem SQL) e nad
   assert.equal(r.status, 409);
   assert.doesNotMatch(JSON.stringify(r.corpo), /UNIQUE|SQLITE|foto_chave|despesas\./i);
   assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM despesas').get().n, 1);
+});
+
+test('GET /api/eu: sem login 401; logado devolve só { id, nome }', async () => {
+  const db = criarBanco();
+  assert.equal((await chamar(getEu, { db, metodo: 'GET' })).status, 401);
+  assert.equal((await chamar(getEu, { db, env: {}, usuario: 'ana', metodo: 'GET' })).status, 401, 'produção: sempre 401');
+  const r = await chamar(getEu, { db, usuario: 'ana', metodo: 'GET' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.corpo, { id: 'ana', nome: 'ana' });
+  assert.deepEqual(Object.keys(r.corpo).sort(), ['id', 'nome'], 'nenhum campo a mais (e-mail etc.)');
 });

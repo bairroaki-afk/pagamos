@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { validarParceiros, itensAtivos, CALCULADORAS } from '../src/lib/parceiros-calculadora.js';
 
 const BLOCOS = new Set('p div h1 h2 h3 h4 h5 h6 ul ol table section aside form figure blockquote pre hr details nav article header footer main'.split(' '));
 const VOID = new Set('area base br col embed hr img input link meta source track wbr'.split(' '));
@@ -151,4 +152,50 @@ test('dist/app/: sem AdSense nem GA (c)', { skip: temDist ? false : 'dist/ não 
   const falhas = [];
   for (const f of htmls(join(DIST, 'app'))) for (const p of checarPaginaApp(readFileSync(f, 'utf8'))) falhas.push(`${relative(DIST, f)}: ${p}`);
   assert.deepEqual(falhas, []);
+});
+
+// ---- bloco "Parceiro" das calculadoras ----
+const PARCEIRO = '<aside class="my-8" aria-label="Parceiro"><p>Parceiro</p><ul><li><a href="https://ex.com.br" rel="sponsored nofollow noopener">X</a></li></ul></aside>';
+
+test('parceiro: lista vazia no JSON real não gera nada e o JSON é válido', () => {
+  const real = JSON.parse(readFileSync(new URL('../src/data/parceiros-calculadora.json', import.meta.url), 'utf8'));
+  validarParceiros(real);
+  for (const c of CALCULADORAS) assert.deepEqual(itensAtivos(real, c), []);
+});
+
+test('parceiro: categorias vedadas reprovam a validação do build', () => {
+  const item = (nome, descricao = '') => ({ 'racha-conta': [{ nome, descricao, url: 'https://ex.com.br', ativo: true, ate: '2099-01-01' }] });
+  assert.doesNotThrow(() => validarParceiros(item('Contabilidade Silva', 'Abertura e contabilidade para MEI')));
+  for (const ruim of ['Despachante Rápido', 'Limpa nome já', 'Crédito fácil', 'Parcelamento de dívidas', 'Empréstimo pessoal'])
+    assert.throws(() => validarParceiros(item(ruim)), /vedada/i, ruim);
+  assert.throws(() => validarParceiros(item('Ok', 'oferecemos crédito')), /vedada/i);
+  assert.throws(() => validarParceiros({ 'racha-conta': [{ nome: 'X', url: 'http://ex.com', ativo: true, ate: '2099-01-01' }] }), /https/);
+  assert.throws(() => validarParceiros({ 'outra-calc': [] }), /desconhecida/);
+});
+
+test('parceiro: só item ativo e não vencido aparece', () => {
+  const d = { 'racha-conta': [
+    { nome: 'A', url: 'https://a.com.br', ativo: true, ate: '2099-01-01' },
+    { nome: 'B', url: 'https://b.com.br', ativo: false, ate: '2099-01-01' },
+    { nome: 'C', url: 'https://c.com.br', ativo: true, ate: '2020-01-01' },
+  ] };
+  assert.deepEqual(itensAtivos(d, 'racha-conta', '2026-12-03').map((p) => p.nome), ['A']);
+});
+
+test('sintético: bloco Parceiro depois do resultado passa; antes do h1 ou colado ao alerta reprova', () => {
+  assert.deepEqual(checarAnuncios(pagina(`<h1>T</h1><section><p>resultado</p></section>${PARCEIRO}<p>a</p><p>b</p>${ALERTA}`)), []);
+  assert.ok(checarAnuncios(pagina(`${PARCEIRO}<h1>T</h1>`)).some((x) => /h1/.test(x)));
+  assert.ok(checarAnuncios(pagina(`<h1>T</h1>${PARCEIRO}${ALERTA}`)).some((x) => /alerta/.test(x)));
+});
+
+test('dist/: calculadoras com parceiro usam selo Parceiro e rel sponsored nofollow noopener', { skip: temDist ? false : 'dist/ não existe: rode npm run build antes' }, () => {
+  for (const c of CALCULADORAS) {
+    const f = join(DIST, 'calculadoras', c, 'index.html');
+    if (!existsSync(f)) continue;
+    const html = readFileSync(f, 'utf8');
+    const bloco = /<aside[^>]*aria-label="Parceiro"[\s\S]*?<\/aside>/.exec(html);
+    if (!bloco) continue; // lista vazia: nada aparece
+    assert.match(bloco[0], />\s*Parceiro\s*</, c);
+    for (const a of bloco[0].match(/<a\b[^>]*>/g) ?? []) assert.match(a, /rel="sponsored nofollow noopener"/, c);
+  }
 });

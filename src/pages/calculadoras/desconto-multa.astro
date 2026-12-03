@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Anuncio from '../../components/Anuncio.astro';
+import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
 import Dica from '../../components/mdx/Dica.astro';
 import { SITE, AUTOR } from '../../config';
 import { VALOR_NATUREZA, aplicarDesconto, formatarReais } from '../../lib/multa.js';
@@ -97,6 +98,7 @@ const jsonLd = [
     </div>
     <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden>Digite um valor válido, como 293,47.</p>
   </section>
+  <ParceiroCalculadora calculadora="desconto-multa" />
   <Anuncio posicao="meio" />
 
   <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
