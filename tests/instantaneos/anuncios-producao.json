@@ -1,0 +1,105 @@
+{
+  "versao": 1,
+  "paginas": {
+    "404.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "anuncie/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "busca/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "calculadoras/amigo-secreto/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "calculadoras/das-atrasado/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "calculadoras/desconto-multa/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "calculadoras/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "calculadoras/ipva-a-vista-ou-parcelado/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "calculadoras/racha-conta/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "contas/como-pagar-boleto-com-pix/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "contas/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "contato/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "detran/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "detran/multa-de-transito-com-desconto/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "guias/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "ipva/como-pagar-ipva/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "ipva/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "mei/como-pagar-das-mei/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "mei/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "mei/mei-precisa-de-contador/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "politica-de-privacidade/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "politica-editorial/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "sobre/index.html": {
+      "blocos": [],
+      "adsense": true
+    },
+    "termos-de-uso/index.html": {
+      "blocos": [],
+      "adsense": true
+    }
+  }
+}
