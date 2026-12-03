@@ -11,7 +11,9 @@
 import { SITE } from '../config';
 interface Props { posicao: 'topo' | 'meio' | 'fim'; aguardarResultado?: boolean }
 const { posicao, aguardarResultado = false } = Astro.props;
-const slot = SITE.adsenseSlots[posicao];
+// PAGAMOS_SLOTS_FALSOS=1 só existe no build do teste (tests/anuncios-slots-falsos.test.mjs): liga slots fictícios para
+// exercitar as regras de posição. Em produção a variável não é definida e vale o slot de src/config.ts.
+const slot = process.env.PAGAMOS_SLOTS_FALSOS === '1' ? `0000000${posicao}` : SITE.adsenseSlots[posicao];
 const ativo = Boolean(SITE.adsenseClient && slot);
 ---
 {ativo && !aguardarResultado && (

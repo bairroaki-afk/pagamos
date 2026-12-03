@@ -9,7 +9,8 @@
     "checar": "node scripts/checar-artigos.mjs",
     "preview": "astro preview",
     "indexnow": "node scripts/indexnow.mjs",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "test:slots": "node --test tests/anuncios-slots-falsos.test.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.0.0",

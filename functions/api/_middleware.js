@@ -11,8 +11,14 @@ function cookie(request, nome) {
   return m ? m[1] : null;
 }
 
+// Única rota pública: checagem de saúde (GET /api/saude). Nada de dados do usuário. Comparação exata, sem curinga.
+export function rotaPublica(request) {
+  return request.method === 'GET' && new URL(request.url).pathname.replace(/[/]+$/, '') === '/api/saude';
+}
+
 export async function onRequest(ctx) {
   const { request, env } = ctx;
+  if (rotaPublica(request)) return ctx.next();
   let usuarioId = null;
   if (env?.DEV_LOGIN === '1') {
     const id = request.headers.get('x-dev-user') ?? cookie(request, 'dev_user');

@@ -279,3 +279,48 @@ test('GET /api/convites/:codigo: 401 sem login, prévia com login, 404 para cód
   assert.equal((await chamar(entrar, { db, usuario: 'bia', params: { codigo: c.corpo.token } })).status, 200);
   assert.equal((await chamar(verConviteRota, { db, usuario: 'caio', metodo: 'GET', params: { codigo: c.corpo.token } })).status, 404);
 });
+
+// ---- GET /api/saude (pública, liberada de forma explícita no middleware) ----
+import { onRequestGet as getSaude } from '../functions/api/saude.js';
+
+async function chamarSaude({ db, metodo = 'GET', caminho = '/api/saude', env = {} }) {
+  const request = new Request('http://local' + caminho, { method: metodo });
+  const ctx = { request, env: { ...env, DB: db }, params: {}, data: {} };
+  ctx.next = () => (metodo === 'GET' ? getSaude(ctx) : new Response('chegou', { status: 200 }));
+  const res = await middleware(ctx);
+  return { status: res.status, cache: res.headers.get('cache-control'), texto: await res.text() };
+}
+
+test('saude: sem login e sem DEV_LOGIN, com banco ok, responde 200 {ok:true,db:true} e no-store', async () => {
+  const r = await chamarSaude({ db: criarBanco() });
+  assert.equal(r.status, 200);
+  assert.deepEqual(JSON.parse(r.texto), { ok: true, db: true });
+  assert.match(r.cache, /no-store/);
+});
+
+test('saude: sem binding DB responde 503 {ok:false,db:false}', async () => {
+  const r = await chamarSaude({ db: undefined });
+  assert.equal(r.status, 503);
+  assert.deepEqual(JSON.parse(r.texto), { ok: false, db: false });
+  assert.match(r.cache, /no-store/);
+});
+
+test('saude: erro do banco vira 503 sem vazar a mensagem', async () => {
+  const quebrado = { prepare: () => { throw new Error('SEGREDO-no-D1 tabela xyz'); } };
+  const r = await chamarSaude({ db: quebrado });
+  assert.equal(r.status, 503);
+  assert.deepEqual(JSON.parse(r.texto), { ok: false, db: false });
+  assert.doesNotMatch(r.texto, /SEGREDO|xyz|Error/);
+  const rejeita = { prepare: () => ({ first: async () => { throw new Error('SEGREDO2'); } }) };
+  const r2 = await chamarSaude({ db: rejeita });
+  assert.equal(r2.status, 503);
+  assert.doesNotMatch(r2.texto, /SEGREDO2/);
+});
+
+test('saude: a liberação é só para GET /api/saude; o resto continua exigindo login (401)', async () => {
+  const db = criarBanco();
+  for (const [metodo, caminho] of [['POST', '/api/saude'], ['DELETE', '/api/saude'], ['GET', '/api/saude/x'], ['GET', '/api/saudex'], ['GET', '/api/eu'], ['GET', '/api/grupos']]) {
+    const r = await chamarSaude({ db, metodo, caminho });
+    assert.equal(r.status, 401, `${metodo} ${caminho}`);
+  }
+});
