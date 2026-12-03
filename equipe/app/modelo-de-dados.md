@@ -1,0 +1,80 @@
+# Pagamos v1: modelo de dados e regras de segurança
+
+Rodada de 03/12 a 06/12/2026. Tudo local; nenhuma conta externa foi criada.
+Arquivos: `app/db/migrations/0001_v1.sql`, `app/lib/permissoes.js`, `app/lib/divisao.js`, testes em `tests/app-*.test.mjs`.
+
+## Regras de ouro
+- O Pagamos nunca recebe, guarda ou movimenta dinheiro. O Pix vai de pessoa para pessoa, no app do banco. Não existe saldo de carteira nem conta de custódia. A tabela `pagamentos` só diz "fulano deve X a beltrano" e se já foi pago.
+- Dinheiro sempre em centavos inteiros.
+- LGPD: só o necessário. Sem CPF, sem telefone. Fotos só para o grupo. Apagar a conta é possível.
+- v1.1 (localização, presença, saldo do mês, lembretes) não está modelada. Entra depois em `0002_*.sql` sem mudar nada da v1.
+
+## O esquema em linguagem simples
+| Tabela | Para que serve |
+|---|---|
+| usuarios | Quem tem conta: nome, e-mail (do login Google), criado_em e apagado_em. |
+| chaves_pix | Chave Pix opcional, só a do próprio usuário. Serve para montar o Pix Copia e Cola quando outra pessoa for pagar. Tabela separada para apagar fácil. |
+| grupos | O grupo (nome, quem criou). |
+| membros | Quem está em qual grupo. Papel: dono ou membro. `removido_em` marca quem saiu ou foi removido (perde o acesso, o histórico fica). Só 1 dono ativo por grupo. |
+| convites | Link de convite: token aleatório, `expira_em`, `usado_em`. Uso único. |
+| despesas | Valor em centavos, quem pagou (`pago_por`), descrição, `foto_chave` (objeto no R2, ou nulo) e data. |
+| divisoes | Quanto cada pessoa deve da despesa. A soma sempre bate com o valor da despesa, ao centavo. |
+| pagamentos | De quem deve, para quem recebe, valor, status (pendente ou pago) e quando foi marcado. |
+
+Apagar grupo apaga em cascata membros, convites, despesas, divisões e pagamentos. Usuários nunca são apagados de verdade (FK `RESTRICT`); são anonimizados (ver abaixo).
+
+## Regras de permissão (`app/lib/permissoes.js`)
+Funções puras; o servidor repete essas checagens em toda rota e nunca confia no que o celular manda.
+- Ver grupo, despesas e fotos: só membro ativo. Quem foi removido perde tudo na hora. Não existe link público de foto; o bucket é privado e a foto é entregue por uma rota que checa `podeVerFoto`.
+- Lançar despesa: membro ativo; quem pagou também precisa ser membro ativo.
+- Convidar: membro ativo (dono ou membro).
+- Convite válido: existe, `usado_em` vazio e `agora < expira_em`. No instante exato do vencimento já está vencido. Ao usar, o servidor grava `usado_em` na mesma operação (UPDATE ... WHERE usado_em IS NULL) para dois cliques simultâneos não usarem o mesmo link.
+- Marcar como pago: **só quem recebe** (`para`). Decisão: quem recebe é quem vê o Pix cair no banco; quem deve não se autoconfirma. Quem recebe pode voltar para pendente se errou o toque. Fica para decidir na v1.1: um botão "avisar que paguei" para quem deve (não muda o status, só avisa).
+- Apagar despesa: quem a lançou ou o dono do grupo, e só se nenhum pagamento dela estiver pago.
+
+## Divisão (`app/lib/divisao.js`)
+Usa `repartir` de `src/lib/racha.js` (maior resto; sobra vai para quem aparece primeiro na lista). Exemplos testados: 100 centavos por 3 = 34 + 33 + 33; 1 centavo por 2 = 1 + 0; 1.000 casos aleatórios com soma igual ao total. A parte de quem pagou não vira cobrança.
+
+## Prazos de guarda (decididos pelo CEO)
+| Dado | Prazo |
+|---|---|
+| Fotos de cupom | 12 meses; depois o objeto é apagado do R2 e `foto_chave` vira nulo. |
+| Localização (v1.1, quando existir) | 90 dias. |
+| Conta apagada a pedido | Em até 7 dias, anonimização completa. |
+
+Falta implementar a rotina que apaga as fotos vencidas (job agendado). Fica para o ciclo do servidor.
+
+## Quando alguém apaga a conta
+1. Em até 7 dias: `usuarios.nome` vira "Ex-membro", `email` vira nulo, `apagado_em` é preenchido. A linha do usuário fica (as despesas e divisões dele continuam apontando para ela).
+2. A chave Pix dele é apagada com `DELETE FROM chaves_pix` explícito. A cascata não dispara, porque a linha de `usuarios` é anonimizada e não apagada (apontado pela Qualidade em 02/12, 23h).
+3a. Pagamento pendente cujo recebedor virou "Ex-membro": o dono do grupo passa a poder marcar como pago (decisão do CEO em 02/12, 23h; implementar na rota).
+3b. Fotos: a v1 grava `foto_enviada_por` igual a `pago_por` (só quem lança a despesa envia a foto). Se isso mudar, crie a coluna antes.
+3. As fotos de cupom das despesas que ele lançou são apagadas do R2 e `foto_chave` fica nulo. Os valores das despesas ficam.
+4. Ele sai de todos os grupos (`removido_em`). A soma do grupo não muda; os pagamentos pendentes dele continuam aparecendo com o nome "Ex-membro" para o grupo poder fechar a conta.
+5. Se ele era o dono, o papel passa ao membro ativo mais antigo; se não houver ninguém, o grupo é apagado.
+6. O login do Google é desvinculado; o Pagamos não guarda senha.
+
+## O que fica para o Flávio criar (nada foi criado)
+Todos os passos são no painel da Cloudflare ou do Google, com a conta dele. Não passar senhas ou tokens por mensagem.
+
+### Banco D1
+1. Painel Cloudflare > Workers & Pages > D1 SQL Database > Create database. Nome sugerido: `pagamos-v1`.
+2. Na aba Console do banco, colar o conteúdo de `app/db/migrations/0001_v1.sql` e executar (ou usar `wrangler d1 execute`, se o Flávio já tiver o wrangler logado).
+3. Avisar a equipe que o banco existe. A ligação (binding) com o projeto do Pages é feita por quem tem a decisão de configuração, depois.
+
+### Bucket R2 (fotos)
+1. Painel > R2 > Create bucket. Nome sugerido: `pagamos-fotos`. Deixar PRIVADO (não ativar acesso público nem domínio público).
+2. Criar regra de ciclo de vida (Object lifecycle) para apagar objetos após 12 meses (365 dias), como rede de segurança dos prazos.
+3. Confirmar o plano e o limite gratuito do R2 antes de ligar (conferir na página de preços da Cloudflare; não há número definido aqui).
+
+### OAuth do Google (login)
+1. Console do Google Cloud > APIs e serviços > Tela de consentimento OAuth. Tipo Externo; nome "Pagamos"; e-mail de suporte; domínio `pagamos.com.br`; links da política de privacidade e dos termos (precisam existir no site).
+2. Escopos: só `openid`, `email` e `profile`. Nada além.
+3. Modo teste: adicionar os e-mails dos testadores (teste fechado até 13/12/2026).
+4. Credenciais > Criar ID do cliente OAuth > Aplicativo da Web. Origem autorizada: `https://pagamos.com.br`. URI de redirecionamento: será informado pelo TI quando a rota de login existir.
+5. Guardar o Client ID e o Client Secret só nos segredos do Cloudflare Pages (nunca no GitHub nem no chat).
+
+## Pendências desta rodada
+- Rotas do servidor (Pages Functions) que usam estas regras: próxima rodada.
+- Revisão de UX da tela de convite e do texto de "marcar como pago".
+- Texto da política de privacidade conforme os prazos acima (Jurídico/CEO).

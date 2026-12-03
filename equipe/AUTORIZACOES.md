@@ -22,3 +22,6 @@ O que é do Dono (dinheiro, contas, contratos, marca, contato externo e risco ao
 | 02/12/2026 | Correção do guia de multas pelo art. 284, § 6º do CTB, conferida pela Qualidade no Planalto | CEO, pela carta branca (conteúdo) | idem, `checagem.md` |
 | Pendente | Login Google (OAuth), D1 e R2 na Cloudflare, prazos de guarda dos dados, lista do teste fechado | Precisa do Dono | idem, seção 8 |
 | Pendente | Fase 3 (compra coletiva com parceiros) | Precisa de novo voto e do sim do Dono | idem |
+| 02/12/2026 23h | Modelo de dados da v1 aprovado (Qualidade, nota 8,5): marcar pago só por quem recebe; apagar despesa só por quem lançou ou pelo dono, sem pagamento já pago; dono não sai sem passar o papel; conta anonimizada como "Ex-membro" | CEO, pela carta branca (produto) | `equipe/app/modelo-de-dados.md` |
+| 02/12/2026 23h | Recebedor que vira Ex-membro: o dono do grupo pode marcar o pagamento como pago | CEO, pela carta branca (produto) | idem |
+| 02/12/2026 23h | Marcadores `{{AFILIADO:pagbank}}` comentados nos guias do boleto com Pix e do DAS (invisíveis até o Flávio enviar o link) | CEO, pela carta branca (afiliado a recomendar) | `CLAUDINHO/equipe/MONETIZACAO.md` |
