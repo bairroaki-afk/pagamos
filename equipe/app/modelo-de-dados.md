@@ -78,3 +78,19 @@ Todos os passos são no painel da Cloudflare ou do Google, com a conta dele. Nã
 - Rotas do servidor (Pages Functions) que usam estas regras: próxima rodada.
 - Revisão de UX da tela de convite e do texto de "marcar como pago".
 - Texto da política de privacidade conforme os prazos acima (Jurídico/CEO).
+
+## Camada de serviço (`app/lib/servico.js`)
+Rodada de 03/12/2026, 04h. Funções assíncronas sobre um banco injetado, com a forma do D1: `prepare().bind().run()/all()/first()` e `batch()` (transação). Sem rota HTTP, sem login e sem tela ainda; nada disso entra em `src/pages`. Quem chama passa `agora` (ISO UTC) e, se quiser, `gerarId`.
+| Função | O que faz |
+|---|---|
+| `criarGrupo` | Grupo + dono (quem criou) no mesmo batch. |
+| `criarConvite` | Membro ativo cria convite de uso único com validade (7 dias por padrão). O token vem de `crypto.getRandomValues` (22 caracteres ou mais). |
+| `entrarPorConvite` | Valida com `convidoValido`; marca o convite usado e insere o membro no mesmo batch (`UPDATE ... WHERE usado_em IS NULL`), então dois cliques não usam o mesmo link. Quem já saiu do grupo volta como membro. |
+| `lancarDespesa` | Checa `podeLancarDespesa`, exige que todos os participantes sejam membros ativos, divide com `gerarDivisoes` e grava despesa, divisões e pagamentos pendentes num batch só. Falhou no meio, nada fica gravado. |
+| `marcarPago` | Só quem recebe (`para`) marca ou desfaz. Exceção do CEO (02/12, 23h): se quem recebe virou "Ex-membro", o dono do grupo marca. |
+| `apagarDespesa` | `podeApagarDespesa`; exclusão lógica, apaga os pagamentos dela e devolve a chave da foto em `fotosParaRemover`. |
+| `apagarConta` | Anonimização em um batch: nome "Ex-membro", e-mail nulo, `DELETE FROM chaves_pix`, sai dos grupos, passa o dono ao membro ativo mais antigo (ou apaga o grupo se ninguém sobra), apaga convites dele não usados e zera `foto_chave` das despesas dele. Devolve `{ fotosParaRemover }`. |
+Erros: `ServicoError` com `codigo` em `invalido`, `nao_encontrado`, `sem_permissao` ou `convite_invalido`.
+- Quem chama apaga as fotos do R2 **depois** que o banco confirmou. Se o apagamento no R2 falhar, repetir com a lista; a chave já saiu do banco.
+- Testes: `tests/app-servico.test.mjs` (SQLite em memória com `node:sqlite`, aplicando a migração 0001 de verdade).
+- Pendente: rotas (Pages Functions) que chamam estas funções; adaptador D1 real é só passar o binding do D1, que já tem esta interface.

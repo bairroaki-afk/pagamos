@@ -1,0 +1,207 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import {
+  criarGrupo, criarConvite, entrarPorConvite, lancarDespesa, marcarPago, apagarDespesa, apagarConta, ServicoError,
+} from '../app/lib/servico.js';
+
+// Adaptador mínimo com a forma do D1 (prepare().bind().run()/all()/first(), batch() em transação) sobre node:sqlite.
+function criarBanco() {
+  const raw = new DatabaseSync(':memory:');
+  raw.exec(readFileSync(new URL('../app/db/migrations/0001_v1.sql', import.meta.url), 'utf8'));
+  const stmt = (sql, params = []) => ({
+    bind: (...p) => stmt(sql, p),
+    run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...params).changes) } }),
+    all: async () => ({ results: raw.prepare(sql).all(...params).map((r) => ({ ...r })) }),
+    first: async () => {
+      const r = raw.prepare(sql).get(...params);
+      return r ? { ...r } : null;
+    },
+    _exec: () => ({ meta: { changes: Number(raw.prepare(sql).run(...params).changes) } }),
+  });
+  return {
+    raw,
+    prepare: (sql) => stmt(sql),
+    batch: async (lista) => {
+      raw.exec('BEGIN');
+      try {
+        const out = lista.map((s) => s._exec());
+        raw.exec('COMMIT');
+        return out;
+      } catch (e) {
+        raw.exec('ROLLBACK');
+        throw e;
+      }
+    },
+  };
+}
+
+const T0 = '2026-12-03T10:00:00Z';
+function usuario(db, id, nome = id, email = `${id}@ex.com`) {
+  db.raw.prepare('INSERT INTO usuarios (id, nome, email, criado_em) VALUES (?, ?, ?, ?)').run(id, nome, email, T0);
+}
+const conta = (db, sql, ...p) => db.raw.prepare(sql).get(...p);
+const falha = (codigo) => (e) => e instanceof ServicoError && e.codigo === codigo;
+
+/** Grupo g1 com ana (dono), bia e caio (membros). */
+async function cenario() {
+  const db = criarBanco();
+  ['ana', 'bia', 'caio', 'zeca'].forEach((u) => usuario(db, u));
+  const { grupoId } = await criarGrupo(db, { usuarioId: 'ana', nome: 'Churrasco', gerarId: () => 'g1', agora: T0 });
+  for (const [u, tk] of [['bia', 't'.repeat(22) + 'b'], ['caio', 't'.repeat(22) + 'c']]) {
+    await criarConvite(db, { usuarioId: 'ana', grupoId, token: tk, agora: T0 });
+    await entrarPorConvite(db, { usuarioId: u, token: tk, agora: '2026-12-03T11:00:00Z' });
+  }
+  return { db, grupoId };
+}
+let seq = 0;
+const ids = () => `id${++seq}`;
+
+test('criarGrupo: dono entra junto, na mesma operação', async () => {
+  const db = criarBanco();
+  usuario(db, 'ana');
+  const { grupoId } = await criarGrupo(db, { usuarioId: 'ana', nome: '  Viagem  ', agora: T0 });
+  assert.equal(conta(db, 'SELECT nome FROM grupos WHERE id = ?', grupoId).nome, 'Viagem');
+  assert.equal(conta(db, 'SELECT papel FROM membros WHERE grupo_id = ?', grupoId).papel, 'dono');
+  await assert.rejects(criarGrupo(db, { usuarioId: 'ana', nome: '   ' }), falha('invalido'));
+  await assert.rejects(criarGrupo(db, { usuarioId: 'fantasma', nome: 'X' }), falha('sem_permissao'));
+});
+
+test('convite: uso único, vence e não vale para quem já está', async () => {
+  const { db, grupoId } = await cenario();
+  const tk = 'u'.repeat(22) + '1';
+  await criarConvite(db, { usuarioId: 'ana', grupoId, token: tk, agora: T0, validadeMs: 3600_000 });
+  assert.deepEqual(await entrarPorConvite(db, { usuarioId: 'zeca', token: tk, agora: '2026-12-03T10:30:00Z' }), { grupoId, jaMembro: false });
+  await assert.rejects(entrarPorConvite(db, { usuarioId: 'zeca', token: tk, agora: '2026-12-03T10:31:00Z' }), falha('convite_invalido'));
+  const tk2 = 'u'.repeat(22) + '2';
+  await criarConvite(db, { usuarioId: 'ana', grupoId, token: tk2, agora: T0, validadeMs: 3600_000 });
+  await assert.rejects(entrarPorConvite(db, { usuarioId: 'zeca', token: tk2, agora: '2026-12-03T11:00:00Z' }), falha('convite_invalido')); // venceu
+  // quem não é do grupo não convida
+  await assert.rejects(criarConvite(db, { usuarioId: 'zeca2', grupoId, token: 'x'.repeat(30) }), falha('sem_permissao'));
+});
+
+test('centavos não somem: R$ 100,00 em 3 = 3334 + 3333 + 3333, e pagamentos batem', async () => {
+  const { db, grupoId } = await cenario();
+  const r = await lancarDespesa(db, {
+    usuarioId: 'ana', grupoId, descricao: 'Carne', valorCentavos: 10000, participantes: ['ana', 'bia', 'caio'], gerarId: ids, agora: T0,
+  });
+  const div = db.raw.prepare('SELECT usuario_id u, valor_centavos v FROM divisoes WHERE despesa_id = ? ORDER BY u').all(r.despesaId);
+  assert.equal(div.reduce((s, d) => s + d.v, 0), 10000);
+  assert.equal(div.find((d) => d.u === 'ana').v, 3334);
+  const pg = db.raw.prepare('SELECT de, para, valor_centavos v, status FROM pagamentos WHERE despesa_id = ?').all(r.despesaId);
+  assert.equal(pg.length, 2);
+  assert.ok(pg.every((p) => p.para === 'ana' && p.status === 'pendente' && p.v === 3333));
+  // 1 centavo para 2 pessoas: nada some
+  const r2 = await lancarDespesa(db, { usuarioId: 'bia', grupoId, descricao: 'Bala', valorCentavos: 1, participantes: ['bia', 'caio'], gerarId: ids });
+  const soma = conta(db, 'SELECT SUM(valor_centavos) s FROM divisoes WHERE despesa_id = ?', r2.despesaId).s;
+  assert.equal(soma, 1);
+});
+
+test('quem não é do grupo (ou foi removido) não lança; participante de fora é recusado', async () => {
+  const { db, grupoId } = await cenario();
+  const base = { grupoId, descricao: 'X', valorCentavos: 1000, participantes: ['ana', 'bia'] };
+  await assert.rejects(lancarDespesa(db, { ...base, usuarioId: 'zeca' }), falha('sem_permissao'));
+  await assert.rejects(lancarDespesa(db, { ...base, usuarioId: 'ana', participantes: ['ana', 'zeca'] }), falha('invalido'));
+  await assert.rejects(lancarDespesa(db, { ...base, usuarioId: 'ana', pagoPor: 'zeca' }), falha('sem_permissao'));
+  await assert.rejects(lancarDespesa(db, { ...base, usuarioId: 'ana', valorCentavos: 10.5 }), falha('invalido'));
+  db.raw.prepare("UPDATE membros SET removido_em = ? WHERE usuario_id = 'caio'").run(T0);
+  await assert.rejects(lancarDespesa(db, { ...base, usuarioId: 'caio' }), falha('sem_permissao'));
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas').n, 0);
+});
+
+test('só quem recebe marca pago; quem deve não se autoconfirma; recebedor pode desfazer', async () => {
+  const { db, grupoId } = await cenario();
+  const r = await lancarDespesa(db, { usuarioId: 'ana', grupoId, descricao: 'Gás', valorCentavos: 3000, participantes: ['ana', 'bia', 'caio'], gerarId: ids });
+  const pgBia = r.pagamentos.find((p) => p.de === 'bia');
+  const idBia = conta(db, "SELECT id FROM pagamentos WHERE de = 'bia'").id;
+  assert.ok(pgBia);
+  await assert.rejects(marcarPago(db, { usuarioId: 'bia', grupoId, pagamentoId: idBia }), falha('sem_permissao'));
+  await assert.rejects(marcarPago(db, { usuarioId: 'caio', grupoId, pagamentoId: idBia }), falha('sem_permissao'));
+  await assert.rejects(marcarPago(db, { usuarioId: 'zeca', grupoId, pagamentoId: idBia }), falha('sem_permissao'));
+  await marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: idBia, agora: T0 });
+  const p = conta(db, 'SELECT status, marcado_em, marcado_por FROM pagamentos WHERE id = ?', idBia);
+  assert.deepEqual({ ...p }, { status: 'pago', marcado_em: T0, marcado_por: 'ana' });
+  await marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: idBia, pago: false });
+  assert.equal(conta(db, 'SELECT status FROM pagamentos WHERE id = ?', idBia).status, 'pendente');
+  await assert.rejects(marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: 'nao-existe' }), falha('nao_encontrado'));
+});
+
+test('despesa gravada inteira ou nada: falha no meio não deixa despesa sem partes', async () => {
+  const { db, grupoId } = await cenario();
+  // gerarId constante: o 2º pagamento repete o id do 1º e quebra no fim do batch
+  await assert.rejects(
+    lancarDespesa(db, { usuarioId: 'ana', grupoId, descricao: 'Quebra', valorCentavos: 3000, participantes: ['ana', 'bia', 'caio'], gerarId: () => 'igual' }),
+  );
+  for (const t of ['despesas', 'divisoes', 'pagamentos']) assert.equal(conta(db, `SELECT COUNT(*) n FROM ${t}`).n, 0, t);
+});
+
+test('apagar despesa: lançador ou dono; some com os pagamentos; devolve a foto; bloqueia se já pago', async () => {
+  const { db, grupoId } = await cenario();
+  const mk = (usuarioId, fotoChave) =>
+    lancarDespesa(db, { usuarioId, grupoId, descricao: 'D', valorCentavos: 2000, participantes: ['ana', 'bia', 'caio'], fotoChave, gerarId: ids });
+  const d1 = await mk('bia', 'fotos/g1/a.jpg');
+  await assert.rejects(apagarDespesa(db, { usuarioId: 'caio', grupoId, despesaId: d1.despesaId }), falha('sem_permissao'));
+  const r = await apagarDespesa(db, { usuarioId: 'bia', grupoId, despesaId: d1.despesaId, agora: T0 });
+  assert.deepEqual(r.fotosParaRemover, ['fotos/g1/a.jpg']);
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM pagamentos WHERE despesa_id = ?', d1.despesaId).n, 0);
+  assert.equal(conta(db, 'SELECT foto_chave f FROM despesas WHERE id = ?', d1.despesaId).f, null);
+  await assert.rejects(apagarDespesa(db, { usuarioId: 'bia', grupoId, despesaId: d1.despesaId }), falha('sem_permissao')); // já apagada
+  // dono apaga a de outro
+  const d2 = await mk('caio');
+  await apagarDespesa(db, { usuarioId: 'ana', grupoId, despesaId: d2.despesaId });
+  // com pagamento já pago, ninguém apaga
+  const d3 = await mk('caio');
+  const pid = conta(db, "SELECT id FROM pagamentos WHERE despesa_id = ? AND de = 'ana'", d3.despesaId).id;
+  await marcarPago(db, { usuarioId: 'caio', grupoId, pagamentoId: pid });
+  await assert.rejects(apagarDespesa(db, { usuarioId: 'caio', grupoId, despesaId: d3.despesaId }), falha('sem_permissao'));
+});
+
+test('apagar conta: anonimiza, apaga Pix, devolve fotos, passa dono e mantém a soma', async () => {
+  const { db, grupoId } = await cenario();
+  db.raw.prepare('INSERT INTO chaves_pix (usuario_id, chave, atualizado_em) VALUES (?, ?, ?)').run('ana', 'ana@ex.com', T0);
+  const d = await lancarDespesa(db, {
+    usuarioId: 'ana', grupoId, descricao: 'Mercado', valorCentavos: 9999, participantes: ['ana', 'bia', 'caio'], fotoChave: 'fotos/g1/m.jpg', gerarId: ids,
+  });
+  const somaAntes = conta(db, 'SELECT SUM(valor_centavos) s FROM divisoes WHERE despesa_id = ?', d.despesaId).s;
+  const r = await apagarConta(db, { usuarioId: 'ana', agora: '2026-12-04T00:00:00Z' });
+  assert.deepEqual(r.fotosParaRemover, ['fotos/g1/m.jpg']);
+  const u = conta(db, "SELECT nome, email, apagado_em a FROM usuarios WHERE id = 'ana'");
+  assert.deepEqual({ ...u }, { nome: 'Ex-membro', email: null, a: '2026-12-04T00:00:00Z' });
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM chaves_pix').n, 0);
+  assert.equal(conta(db, 'SELECT foto_chave f FROM despesas WHERE id = ?', d.despesaId).f, null);
+  assert.equal(conta(db, 'SELECT valor_centavos v FROM despesas WHERE id = ?', d.despesaId).v, 9999);
+  assert.equal(conta(db, 'SELECT SUM(valor_centavos) s FROM divisoes WHERE despesa_id = ?', d.despesaId).s, somaAntes);
+  assert.equal(conta(db, "SELECT removido_em r FROM membros WHERE usuario_id = 'ana'").r !== null, true);
+  // bia entrou antes de caio: vira dona
+  assert.equal(conta(db, "SELECT papel FROM membros WHERE usuario_id = 'bia'").papel, 'dono');
+  // pagamentos pendentes continuam, agora com "Ex-membro" como recebedor; o dono (bia) pode marcar pago
+  const pid = conta(db, "SELECT id FROM pagamentos WHERE de = 'caio'").id;
+  await assert.rejects(marcarPago(db, { usuarioId: 'caio', grupoId, pagamentoId: pid }), falha('sem_permissao'));
+  await marcarPago(db, { usuarioId: 'bia', grupoId, pagamentoId: pid });
+  assert.equal(conta(db, 'SELECT status FROM pagamentos WHERE id = ?', pid).status, 'pago');
+  // ex-membro não lança mais; repetir não quebra
+  await assert.rejects(lancarDespesa(db, { usuarioId: 'ana', grupoId, descricao: 'X', valorCentavos: 100, participantes: ['bia'] }), falha('sem_permissao'));
+  assert.deepEqual(await apagarConta(db, { usuarioId: 'ana' }), { fotosParaRemover: [] });
+});
+
+test('apagar conta do único membro apaga o grupo e devolve as fotos dele', async () => {
+  const db = criarBanco();
+  usuario(db, 'sol');
+  const { grupoId } = await criarGrupo(db, { usuarioId: 'sol', nome: 'Solo', gerarId: () => 'gs', agora: T0 });
+  await lancarDespesa(db, { usuarioId: 'sol', grupoId, descricao: 'Café', valorCentavos: 500, participantes: ['sol'], fotoChave: 'fotos/gs/c.jpg', gerarId: ids });
+  const r = await apagarConta(db, { usuarioId: 'sol' });
+  assert.deepEqual(r.fotosParaRemover, ['fotos/gs/c.jpg']);
+  for (const t of ['grupos', 'membros', 'despesas', 'divisoes']) assert.equal(conta(db, `SELECT COUNT(*) n FROM ${t}`).n, 0, t);
+  assert.equal(conta(db, "SELECT nome FROM usuarios WHERE id = 'sol'").nome, 'Ex-membro');
+});
+
+test('foto: a chave precisa estar no prefixo do próprio grupo (não anexa foto de outro grupo)', async () => {
+  const { db, grupoId } = await cenario();
+  const base = { usuarioId: 'ana', grupoId, descricao: 'F', valorCentavos: 1000, participantes: ['ana', 'bia'], gerarId: ids };
+  for (const f of ['fotos/outro/x.jpg', 'fotos/g1/../outro/x.jpg', 'fotos/g1/', 'x.jpg', 42]) {
+    await assert.rejects(lancarDespesa(db, { ...base, fotoChave: f }), falha('invalido'), String(f));
+  }
+  await lancarDespesa(db, { ...base, fotoChave: 'fotos/g1/ok.jpg' });
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas').n, 1);
+});
