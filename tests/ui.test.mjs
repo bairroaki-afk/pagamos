@@ -118,3 +118,54 @@ test('convite: valida código, monta o link e o wa.me sem número', () => {
   const texto = decodeURIComponent(w.split('text=')[1]);
   assert.ok(texto.includes('Churrasco & Cia') && texto.includes(`/app/convite/?c=${tk}`));
 });
+
+import { dividasDoGrupo, alterarPagamentos, MSG_AGUARDANDO } from '../app/lib/ui.js';
+
+const MEMBROS_T9 = [{ usuarioId: 'a', nome: 'Ana', papel: 'dono' }, { usuarioId: 'z', nome: 'Zé', papel: 'membro' }, { usuarioId: 'c', nome: 'Caio', papel: 'membro' }];
+
+test('dividasDoGrupo: quem recebe vê "deve R$ X a você" com botão; quem deve vê só aguardando', () => {
+  const pag = [
+    { id: 'p1', de: 'a', para: 'z', valorCentavos: 1000, status: 'pendente' },
+    { id: 'p2', de: 'a', para: 'z', valorCentavos: 2250, status: 'pendente' },
+  ];
+  const zé = dividasDoGrupo(pag, MEMBROS_T9, 'z').pendentes[0];
+  assert.equal(zé.titulo, 'Ana deve R$ 32,50 a você');
+  assert.equal(zé.status, 'Pendente');
+  assert.equal(zé.podeMarcar, true);
+  assert.deepEqual(zé.ids, ['p1', 'p2']);
+  const ana = dividasDoGrupo(pag, MEMBROS_T9, 'a').pendentes[0];
+  assert.equal(ana.titulo, 'Você deve R$ 32,50 a Zé');
+  assert.equal(ana.status, MSG_AGUARDANDO);
+  assert.equal(ana.podeMarcar, false);
+  const caio = dividasDoGrupo(pag, MEMBROS_T9, 'c').pendentes[0];
+  assert.equal(caio.podeMarcar, false);
+  assert.equal(dividasDoGrupo(pag, MEMBROS_T9, null).pendentes[0].podeMarcar, false);
+});
+
+test('dividasDoGrupo: pago mostra "Pago em DD/MM"; Ex-membro recebedor só deixa o dono marcar', () => {
+  const pagos = [{ id: 'p1', de: 'a', para: 'z', valorCentavos: 500, status: 'pago', marcadoEm: '2026-12-03T10:00:00Z' }];
+  const r = dividasDoGrupo(pagos, MEMBROS_T9, 'z').pagos[0];
+  assert.equal(r.titulo, 'Ana pagou R$ 5,00 a você');
+  assert.equal(r.status, 'Pago em 03/12');
+  const ex = [{ id: 'p9', de: 'c', para: 'fantasma', valorCentavos: 800, status: 'pendente', paraApagado: true }];
+  const doDono = dividasDoGrupo(ex, MEMBROS_T9, 'a').pendentes[0];
+  assert.equal(doDono.podeMarcar, true);
+  assert.equal(doDono.titulo, 'Caio deve R$ 8,00 a Ex-membro');
+  assert.equal(dividasDoGrupo(ex, MEMBROS_T9, 'z').pendentes[0].podeMarcar, false);
+  // recebedor removido do grupo mas com conta ativa: dono NÃO ganha botão (o servidor recusaria)
+  assert.equal(dividasDoGrupo([{ ...ex[0], paraApagado: false }], MEMBROS_T9, 'a').pendentes[0].podeMarcar, false);
+});
+
+test('alterarPagamentos: chama POST/DELETE por id e para no primeiro erro', async () => {
+  const chamadas = [];
+  const ok = async (url, o) => { chamadas.push(o.method + ' ' + url); return { estado: 'ok', dados: {} }; };
+  assert.deepEqual(await alterarPagamentos(['a', 'b'], true, ok), { ok: true, feitos: 2, estado: 'ok' });
+  assert.deepEqual(chamadas, ['POST /api/pagamentos/a/pago', 'POST /api/pagamentos/b/pago']);
+  chamadas.length = 0;
+  assert.equal((await alterarPagamentos(['a'], false, ok)).ok, true);
+  assert.deepEqual(chamadas, ['DELETE /api/pagamentos/a/pago']);
+  let n = 0;
+  const falha2 = async () => ({ estado: ++n === 2 ? 'erro' : 'ok', dados: null });
+  assert.deepEqual(await alterarPagamentos(['a', 'b', 'c'], true, falha2), { ok: false, feitos: 1, estado: 'erro' });
+  assert.equal(n, 2);
+});

@@ -266,3 +266,29 @@ test('verConvite: inexistente, vencido e já usado = convite_invalido; usuário 
   await assert.rejects(verConvite(db, { usuarioId: 'caio', token: tk, agora: '2026-12-03T10:40:00Z' }), falha('convite_invalido'));
   await assert.rejects(verConvite(db, { usuarioId: 'fantasma', token: tk, agora: T0 }), falha('sem_permissao'));
 });
+
+test('recebedor virou Ex-membro: o dono do grupo marca como pago (e desfaz); membro comum e o devedor não', async () => {
+  const { db, grupoId } = await cenario(); // ana é dono; bia e caio são membros
+  await lancarDespesa(db, { usuarioId: 'bia', grupoId, descricao: 'Pizza', valorCentavos: 4000, participantes: ['ana', 'bia', 'caio'], gerarId: ids });
+  const pid = conta(db, "SELECT id FROM pagamentos WHERE de = 'caio' AND para = 'bia'").id;
+  // com bia ainda ativa, o dono NÃO pode marcar no lugar dela
+  await assert.rejects(marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pid }), falha('sem_permissao'));
+  await apagarConta(db, { usuarioId: 'bia', agora: '2026-12-04T00:00:00Z' });
+  await assert.rejects(marcarPago(db, { usuarioId: 'caio', grupoId, pagamentoId: pid }), falha('sem_permissao')); // devedor
+  await assert.rejects(marcarPago(db, { usuarioId: 'zeca', grupoId, pagamentoId: pid }), falha('sem_permissao')); // de fora
+  assert.equal(conta(db, 'SELECT status FROM pagamentos WHERE id = ?', pid).status, 'pendente');
+  const r = await marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pid, agora: T0 });
+  assert.deepEqual(r, { alterado: true, status: 'pago' });
+  assert.equal(conta(db, 'SELECT marcado_por m FROM pagamentos WHERE id = ?', pid).m, 'ana');
+  assert.equal((await marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pid, pago: false })).status, 'pendente');
+});
+
+test('dono que passou o papel deixa de poder marcar pagamento de Ex-membro; o novo dono pode', async () => {
+  const { db, grupoId } = await cenario();
+  await lancarDespesa(db, { usuarioId: 'bia', grupoId, descricao: 'Pizza', valorCentavos: 4000, participantes: ['bia', 'caio'], gerarId: ids });
+  const pid = conta(db, "SELECT id FROM pagamentos WHERE para = 'bia'").id;
+  await apagarConta(db, { usuarioId: 'bia', agora: '2026-12-04T00:00:00Z' });
+  await apagarConta(db, { usuarioId: 'ana', agora: '2026-12-04T00:00:00Z' }); // o papel passa a caio, o único ativo que sobrou
+  await assert.rejects(marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pid }), falha('sem_permissao'));
+  assert.equal((await marcarPago(db, { usuarioId: 'caio', grupoId, pagamentoId: pid, agora: T0 })).status, 'pago');
+});

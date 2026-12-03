@@ -180,3 +180,65 @@ export const linkConvite = (origem, token) => `${String(origem).replace(/\/+$/, 
 /** Link wa.me com texto pronto e SEM número: a pessoa escolhe o contato no próprio WhatsApp. */
 export const linkWhatsApp = (nomeGrupo, link) =>
   'https://wa.me/?text=' + encodeURIComponent(`Entre no grupo "${nomeGrupo}" para dividirmos as contas no Pagamos: ${link}`);
+
+export const MSG_ERRO_MARCAR = 'Não foi possível marcar. Tente de novo.';
+export const MSG_AGUARDANDO = 'Aguardando confirmação de quem recebe';
+
+/**
+ * Dívidas do grupo para a Tela 9 (marcar como pago). Como agruparDividas, soma por par (de -> para) e status,
+ * mas guarda os ids dos pagamentos (a rota marca um por vez) e diz o que a pessoa logada (`euId`) pode fazer:
+ *  - podeMarcar: eu recebo (para === eu) OU sou o dono do grupo e quem recebe virou "Ex-membro" (paraApagado).
+ *    É só a tela: quem decide é o servidor (marcarPago em servico.js).
+ * Cada item: { de, para, centavos, nomeDe, nomePara, ids, marcadoEm, euRecebo, euDevo, podeMarcar, titulo, status }.
+ * Sem botão Pix e sem dado de Pix: o Pagamos só mostra quem deve quanto a quem.
+ */
+export function dividasDoGrupo(pagamentos = [], membros = [], euId = null) {
+  const nome = new Map(membros.map((m) => [m.usuarioId, m.nome]));
+  const souDono = !!euId && membros.some((m) => m.usuarioId === euId && m.papel === 'dono');
+  const grupos = { pendente: new Map(), pago: new Map() };
+  for (const p of pagamentos) {
+    const alvo = grupos[p.status];
+    const v = Number(p.valorCentavos);
+    if (!alvo || p.de === p.para || !p.id || !Number.isInteger(v) || v <= 0) continue;
+    const k = `${p.de}\u0000${p.para}`;
+    const g = alvo.get(k) ?? { de: p.de, para: p.para, centavos: 0, ids: [], marcadoEm: '', paraApagado: false };
+    g.centavos += v;
+    g.ids.push(p.id);
+    if (p.marcadoEm && p.marcadoEm > g.marcadoEm) g.marcadoEm = p.marcadoEm;
+    if (p.paraApagado) g.paraApagado = true;
+    alvo.set(k, g);
+  }
+  const montar = (mapa, pago) =>
+    [...mapa.values()].map((g) => {
+      const nomeDe = nome.get(g.de) ?? 'Ex-membro';
+      const nomePara = nome.get(g.para) ?? 'Ex-membro';
+      const euRecebo = !!euId && g.para === euId;
+      const euDevo = !!euId && g.de === euId;
+      const podeMarcar = euRecebo || (souDono && g.paraApagado);
+      const valor = formatarCentavos(g.centavos);
+      const verbo = pago ? 'pagou' : 'deve';
+      const titulo = euRecebo
+        ? `${nomeDe} ${verbo} ${valor} a você`
+        : euDevo
+          ? `Você ${pago ? 'pagou' : 'deve'} ${valor} a ${nomePara}`
+          : `${nomeDe} ${verbo} ${valor} a ${nomePara}`;
+      const data = dataCurta(g.marcadoEm);
+      const status = pago ? (data ? `Pago em ${data}` : 'Pago') : podeMarcar ? 'Pendente' : MSG_AGUARDANDO;
+      return { ...g, nomeDe, nomePara, euRecebo, euDevo, podeMarcar, titulo, status };
+    });
+  return { pendentes: montar(grupos.pendente, false), pagos: montar(grupos.pago, true) };
+}
+
+/**
+ * Marca (pago=true) ou desfaz (pago=false) uma lista de pagamentos, um por vez, parando no primeiro erro.
+ * Nunca lança. Devolve { ok, feitos, estado }: `feitos` diz quantos já mudaram (para a tela recarregar a verdade).
+ */
+export async function alterarPagamentos(ids, pago, chamar = chamarApi) {
+  let feitos = 0;
+  for (const id of ids) {
+    const r = await chamar('/api/pagamentos/' + encodeURIComponent(id) + '/pago', { method: pago ? 'POST' : 'DELETE' });
+    if (r.estado !== 'ok') return { ok: false, feitos, estado: r.estado };
+    feitos += 1;
+  }
+  return { ok: true, feitos, estado: 'ok' };
+}

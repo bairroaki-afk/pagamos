@@ -10,8 +10,8 @@ import Base from '../../layouts/Base.astro';
   </div>
   <script>
     import {
-      chamarApi, mostrarEstado, el, agruparDividas, fraseDivida, detalheDespesa, formatarCentavos, rotuloPessoas,
-      saldoDoUsuario, frasesDoSaldo, linkConvite, linkWhatsApp, CLASSE_BOTAO_2,
+      chamarApi, mostrarEstado, el, dividasDoGrupo, alterarPagamentos, MSG_ERRO_MARCAR, detalheDespesa, formatarCentavos, rotuloPessoas,
+      saldoDoUsuario, frasesDoSaldo, linkConvite, linkWhatsApp, CLASSE_BOTAO, CLASSE_BOTAO_2,
     } from '../../../app/lib/ui.js';
 
     const tela = document.getElementById('tela')!;
@@ -49,14 +49,62 @@ import Base from '../../layouts/Base.astro';
       return area;
     }
 
-    async function carregar() {
+    // Tela 9: cartão de uma dívida. Quem recebe (ou o dono, se quem recebe virou Ex-membro) marca como pago
+    // com confirmação; quem deve só vê o status. Sem botão Pix nesta versão.
+    function cartaoDivida(d: any, pago: boolean) {
+      const cor = pago ? 'border-emerald-200 bg-emerald-50' : d.podeMarcar ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white';
+      const corStatus = pago ? 'text-emerald-800' : d.podeMarcar ? 'text-amber-800' : 'text-slate-700';
+      const msg = el('p', { classe: 'mt-2 min-h-[1.25rem] text-[15px] font-semibold text-red-700', attrs: { role: 'alert' } });
+      const acoes = el('div', { classe: 'mt-3 space-y-2' });
+      const li = el('li', { classe: 'rounded-xl border px-4 py-3 ' + cor }, [
+        el('span', { texto: d.titulo, classe: 'block text-[19px] font-extrabold leading-snug text-slate-900' }),
+        el('span', { texto: d.status, classe: 'mt-1 block text-[15px] font-semibold ' + corStatus }),
+      ]);
+      const alterar = async (botoes: HTMLButtonElement[], valor: boolean, rotuloCarregando: string) => {
+        msg.textContent = '';
+        const textos = botoes.map((b) => b.textContent);
+        botoes.forEach((b) => { b.disabled = true; });
+        botoes[0].textContent = rotuloCarregando;
+        const r = await alterarPagamentos(d.ids, valor);
+        if (r.estado === 'teste_fechado' || r.estado === 'nao_membro') return mostrarEstado(tela, r.estado);
+        if (r.feitos > 0) { avisoErro = r.ok ? '' : MSG_ERRO_MARCAR; return carregar(true); } // mudou algo: mostra a verdade do servidor
+        botoes.forEach((b, i) => { b.disabled = false; b.textContent = textos[i]; });
+        msg.textContent = MSG_ERRO_MARCAR;
+      };
+      if (d.podeMarcar && !pago) {
+        const marcar = el('button', { texto: 'Marcar como pago', classe: CLASSE_BOTAO, attrs: { type: 'button' } }) as HTMLButtonElement;
+        marcar.addEventListener('click', () => {
+          const sim = el('button', { texto: 'Sim, marcar como pago', classe: CLASSE_BOTAO, attrs: { type: 'button' } }) as HTMLButtonElement;
+          const nao = el('button', { texto: 'Cancelar', classe: CLASSE_BOTAO_2, attrs: { type: 'button' } }) as HTMLButtonElement;
+          sim.addEventListener('click', () => alterar([sim, nao], true, 'Marcando…'));
+          nao.addEventListener('click', () => { msg.textContent = ''; acoes.replaceChildren(marcar); marcar.focus(); });
+          acoes.replaceChildren(
+            el('p', { texto: d.nomeDe + ' pagou ' + formatarCentavos(d.centavos) + (d.euRecebo ? ' a você?' : ' a ' + d.nomePara + '?'), classe: 'text-[17px] font-bold text-slate-900' }),
+            sim, nao,
+          );
+          sim.focus();
+        });
+        acoes.append(marcar);
+        li.append(acoes, msg);
+      } else if (d.podeMarcar && pago) {
+        const voltar = el('button', { texto: 'Voltar para pendente', classe: CLASSE_BOTAO_2, attrs: { type: 'button' } }) as HTMLButtonElement;
+        voltar.addEventListener('click', () => alterar([voltar], false, 'Voltando…'));
+        acoes.append(voltar);
+        li.append(acoes, msg);
+      }
+      return li;
+    }
+
+    let avisoErro = '';
+
+    async function carregar(silencioso = false) {
       if (!id) return mostrarEstado(tela, 'nao_membro');
-      tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
+      if (!silencioso) tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
       const [{ estado, dados }, eu] = await Promise.all([chamarApi('/api/grupos/' + encodeURIComponent(id)), chamarApi('/api/eu')]);
-      if (estado !== 'ok' || !dados) return mostrarEstado(tela, estado === 'ok' ? 'erro' : estado, carregar);
+      if (estado !== 'ok' || !dados) return mostrarEstado(tela, estado === 'ok' ? 'erro' : estado, () => carregar());
 
       titulo.textContent = dados.nome;
-      const { pendentes, pagos } = agruparDividas(dados.pagamentos, dados.membros);
+      const { pendentes, pagos } = dividasDoGrupo(dados.pagamentos, dados.membros, eu.estado === 'ok' ? eu.dados?.id : null);
       tela.replaceChildren(el('p', { texto: rotuloPessoas(dados.membros.length), classe: 'text-slate-600' }));
       barra.hidden = false;
       (document.getElementById('nova-despesa') as HTMLAnchorElement).href = '/app/nova-despesa/?grupo=' + encodeURIComponent(id);
@@ -72,19 +120,16 @@ import Base from '../../layouts/Base.astro';
       }
 
       tela.append(el('h2', { texto: 'Quem deve a quem', classe: H2 + ' mt-6' }));
+      if (avisoErro) { tela.append(el('p', { texto: avisoErro, classe: 'mt-2 text-[15px] font-semibold text-red-700', attrs: { role: 'alert' } })); avisoErro = ''; }
       if (!pendentes.length) tela.append(el('p', { texto: 'Tudo acertado.', classe: 'mt-2 text-[17px]' }));
       else {
         const ul = el('ul', { classe: 'mt-2 space-y-2' });
-        for (const d of pendentes) ul.append(el('li', { texto: fraseDivida(d), classe: 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[17px]' }, [
-          el('span', { texto: 'Pendente', classe: 'mt-1 block text-[14px] font-semibold text-amber-800' }),
-        ]));
+        for (const d of pendentes) ul.append(cartaoDivida(d, false));
         tela.append(ul);
       }
       if (pagos.length) {
         const ul = el('ul', { classe: 'mt-3 space-y-2' });
-        for (const d of pagos) ul.append(el('li', { texto: fraseDivida(d, true), classe: 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[17px]' }, [
-          el('span', { texto: 'Pago', classe: 'mt-1 block text-[14px] font-semibold text-emerald-800' }),
-        ]));
+        for (const d of pagos) ul.append(cartaoDivida(d, true));
         tela.append(ul);
       }
 

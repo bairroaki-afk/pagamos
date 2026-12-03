@@ -108,3 +108,25 @@ export async function removerFotos(env, chaves) {
     }
   }
 }
+
+/**
+ * Foto órfã: a foto subiu para o R2, mas o lançamento da despesa falhou. Apaga a chave do R2 SÓ se:
+ *  - a chave é do grupo informado (formato estrito);
+ *  - quem pede é membro ativo desse grupo (quem não é do grupo nunca apaga foto alheia);
+ *  - nenhuma despesa (por exemplo, de um lançamento que deu certo) aponta para a chave.
+ * Nunca lança: qualquer falha vira console.error e o erro original da despesa segue para o usuário.
+ */
+export async function descartarFotoOrfa(db, env, { usuarioId, grupoId, chave }) {
+  try {
+    const c = lerChave(chave);
+    if (!c || c.grupoId !== grupoId || !env?.FOTOS) return false;
+    await exigirMembro(db, grupoId, usuarioId);
+    const emUso = await db.prepare('SELECT 1 AS ok FROM despesas WHERE foto_chave = ?').bind(chave).first();
+    if (emUso) return false;
+    await env.FOTOS.delete(chave);
+    return true;
+  } catch (e) {
+    console.error('fotos: falha ao descartar foto órfã', e?.message);
+    return false;
+  }
+}

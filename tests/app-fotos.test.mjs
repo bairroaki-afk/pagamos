@@ -319,3 +319,69 @@ test('corpo sem Content-Length acima de 5 MB é cortado (413) e membro é confer
   const estranho = await enviar(c, 'zeca');
   assert.equal(estranho.status, 403);
 });
+
+test('foto órfã: despesa que falha depois do upload apaga a foto do R2', async () => {
+  const c = await cenario();
+  const { chave } = (await jsonDe(await enviar(c, 'ana'))).corpo;
+  assert.ok(c.fotos.mapa.has(chave));
+  // valor quebrado: o lançamento falha (400) depois de a foto já estar no R2
+  const r = await jsonDe(await chamar(postDespesa, {
+    db: c.db, env: c.env, usuario: 'ana', corpo: { grupoId: c.grupoId, descricao: 'x', valorCentavos: 10.5, participantes: ['ana', 'bia'], fotoChave: chave },
+  }));
+  assert.equal(r.status, 400);
+  assert.deepEqual(c.fotos.apagados, [chave]);
+  assert.equal(c.fotos.mapa.has(chave), false);
+  assert.equal(c.db.raw.prepare('SELECT COUNT(*) n FROM despesas').get().n, 0);
+});
+
+test('foto órfã: conflito (foto já usada por outra despesa) NÃO apaga a foto da despesa existente', async () => {
+  const c = await cenario();
+  const { chave } = (await jsonDe(await enviar(c, 'ana'))).corpo;
+  const corpo = { grupoId: c.grupoId, descricao: 'x', valorCentavos: 1000, participantes: ['ana', 'bia'], fotoChave: chave };
+  assert.equal((await chamar(postDespesa, { db: c.db, env: c.env, usuario: 'ana', corpo })).status, 201);
+  const dup = await chamar(postDespesa, { db: c.db, env: c.env, usuario: 'bia', corpo });
+  assert.equal(dup.status, 409);
+  assert.deepEqual(c.fotos.apagados, []);
+  assert.ok(c.fotos.mapa.has(chave));
+});
+
+test('foto órfã: quem não é do grupo não consegue apagar foto alheia com uma despesa que falha', async () => {
+  const c = await cenario();
+  const { chave } = (await jsonDe(await enviar(c, 'ana'))).corpo;
+  const r = await chamar(postDespesa, {
+    db: c.db, env: c.env, usuario: 'zeca', corpo: { grupoId: c.grupoId, descricao: 'x', valorCentavos: 1000, participantes: ['zeca'], fotoChave: chave },
+  });
+  assert.equal(r.status, 403);
+  assert.deepEqual(c.fotos.apagados, []);
+  assert.ok(c.fotos.mapa.has(chave));
+});
+
+test('foto órfã: falha do R2 ao apagar não troca o erro da despesa e fica no console', async () => {
+  const c = await cenario();
+  const fotos = r2Falso({ falhaDelete: true });
+  const env = { FOTOS: fotos };
+  const { chave } = (await jsonDe(await chamar(postFoto, { db: c.db, env, usuario: 'ana', corpo: JPG, tipo: 'image/jpeg', params: { id: c.grupoId } }))).corpo;
+  const logs = [];
+  const orig = console.error;
+  console.error = (...a) => logs.push(a.join(' '));
+  try {
+    const r = await chamar(postDespesa, {
+      db: c.db, env, usuario: 'ana', corpo: { grupoId: c.grupoId, descricao: '', valorCentavos: 1000, participantes: ['ana'], fotoChave: chave },
+    });
+    assert.equal(r.status, 400);
+  } finally {
+    console.error = orig;
+  }
+  assert.deepEqual(fotos.apagados, [chave]);
+  assert.ok(logs.some((l) => l.includes('descartar foto órfã')));
+});
+
+test('GET grupo devolve marcadoEm e paraApagado nos pagamentos (base da tela de marcar como pago)', async () => {
+  const c = await cenario();
+  await chamar(postDespesa, { db: c.db, env: c.env, usuario: 'ana', corpo: { grupoId: c.grupoId, descricao: 'x', valorCentavos: 1000, participantes: ['ana', 'bia'] } });
+  const { detalharGrupo } = await import('../app/lib/leitura.js');
+  const g = await detalharGrupo(c.db, 'ana', c.grupoId);
+  assert.equal(g.pagamentos.length, 1);
+  assert.equal(g.pagamentos[0].marcadoEm, null);
+  assert.equal(g.pagamentos[0].paraApagado, false);
+});

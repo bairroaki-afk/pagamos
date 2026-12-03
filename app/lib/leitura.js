@@ -35,8 +35,9 @@ export async function detalharGrupo(db, usuarioId, grupoId) {
     .all();
   const { results: pagamentos } = await db
     .prepare(
-      `SELECT id, despesa_id AS despesaId, de, para, valor_centavos AS valorCentavos, status
-       FROM pagamentos WHERE grupo_id = ? ORDER BY id`,
+      `SELECT p.id, p.despesa_id AS despesaId, p.de, p.para, p.valor_centavos AS valorCentavos, p.status,
+              p.marcado_em AS marcadoEm, (u.apagado_em IS NOT NULL) AS paraApagado
+       FROM pagamentos p LEFT JOIN usuarios u ON u.id = p.para WHERE p.grupo_id = ? ORDER BY p.id`,
     )
     .bind(grupoId)
     .all();
@@ -45,6 +46,6 @@ export async function detalharGrupo(db, usuarioId, grupoId) {
     nome: g.nome,
     membros: ms.filter((m) => !m.removidoEm).map(({ usuarioId: id, papel, nome }) => ({ usuarioId: id, papel, nome })),
     despesas,
-    pagamentos,
+    pagamentos: pagamentos.map((p) => ({ ...p, paraApagado: !!p.paraApagado })),
   };
 }
