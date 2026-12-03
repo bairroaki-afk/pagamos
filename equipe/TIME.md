@@ -90,6 +90,16 @@ Estrutura pedida pelo Flávio em 02/12/2026. O Pagamos passa a ser tratado como 
 4. O que depende do Dono vai para "Aguardando o Flávio" e só vale com o sim dele.
 5. O CEO registra a decisão em `equipe/AUTORIZACOES.md`.
 
+## Economia de tokens (pedido do Dono em 02/12/2026; plano Pro)
+- **Funções agrupadas:** as 14 funções trabalham em no máximo 4 grupos por rodada:
+  - Produto: TI e UX/UI;
+  - Conteúdo: SEO, Redator e Checador;
+  - Validação: Qualidade;
+  - Crescimento: Designer, Social Media, Vendedor, Pesquisa e Analista.
+- **Cobrança do CEO:** só em rodada completa, e curta.
+- **Consultoria:** chamada só em decisão nova, nunca na rotina.
+- **Uso apertado:** se o uso do plano apertar, as rodadas ficam mais leves automaticamente.
+
 ## Ritmo
 - **Todas as rodadas, de hora em hora:**
   - o CEO do Pagamos lê o quadro do PG;
