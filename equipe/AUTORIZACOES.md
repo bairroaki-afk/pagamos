@@ -9,4 +9,7 @@ O que é do Dono (dinheiro, contas, contratos, marca, contato externo e risco ao
 | 02/12/2026 | Novo rumo: "pagamos juntos", com calculadoras para dividir contas e compras (fase 1, custo zero) | Time, 14 a 0, dentro da autonomia dada pelo Dono | `reunioes/2026-12-02-reuniao-01.md` |
 | 02/12/2026 | Condições da Consultoria viram regra: nunca tocar no dinheiro do usuário, nenhum dado pessoal no servidor, aviso "ferramenta de cálculo", gerador de Pix só com teste | Time, 14 a 0 | idem |
 | 02/12/2026 | Fase 2 (PWA, grupos salvos, Pix Copia e Cola) só após a revisão de 31/01/2027 com números reais | Time, 14 a 0 | idem |
+| 02/12/2026 | Plano revisado pela crítica do Dono: app com conta e retenção (grupos, convites, foto do cupom, confirmação de presença, Pix, saldo, lembretes); calculadoras como porta de entrada. Substitui a reunião 01 no que for diferente | Time, 14 a 0 | `reunioes/2026-12-02-reuniao-02.md` |
+| 02/12/2026 | Novas condições da Consultoria (LGPD, localização só da própria pessoa, segurança, teste fechado) | Time, 14 a 0 | idem |
+| Pendente | Login Google (OAuth), D1 e R2 na Cloudflare, prazos de guarda dos dados, lista do teste fechado | Precisa do Dono | idem, seção 8 |
 | Pendente | Fase 3 (compra coletiva com parceiros) | Precisa de novo voto e do sim do Dono | idem |
