@@ -1,0 +1,229 @@
+---
+import Base from '../../layouts/Base.astro';
+import Dica from '../../components/mdx/Dica.astro';
+import { SITE, AUTOR } from '../../config';
+import { calcular, formatarReais, formatarPercentual } from '../../lib/ipva.js';
+
+const faq = [
+  {
+    pergunta: 'Vale a pena pagar o IPVA à vista?',
+    resposta: 'Vale quando o desconto à vista é maior do que o dinheiro renderia enquanto você parcela. A calculadora faz essa conta com os números que você informar: a economia do desconto de um lado, o rendimento estimado do outro. Se você não tem o valor guardado ou precisaria entrar no cheque especial ou no rotativo do cartão, compare o custo desses juros com o desconto antes de decidir: a calculadora não inclui esse custo.',
+  },
+  {
+    pergunta: 'Qual é o desconto do IPVA à vista no meu estado?',
+    resposta: 'Depende do estado e do ano. O IPVA é um imposto estadual (Constituição Federal, art. 155, III), e cada estado define alíquota, desconto, número de parcelas e calendário por lei ou decreto. Por isso o Pagamos não traz esses números prontos: consulte o site da Secretaria da Fazenda (Sefaz) do seu estado e digite o desconto na calculadora.',
+  },
+  {
+    pergunta: 'Parcelar o IPVA tem juros?',
+    resposta: 'Depende do estado. Confira no site da Sefaz do seu estado se há juros ou acréscimo no parcelamento e quais são as consequências de atrasar uma parcela. Pagar com cartão de crédito, quando o estado permite, pode ter taxa da operadora ou parcelamento com juros: veja a condição antes de confirmar.',
+  },
+  {
+    pergunta: 'Como a calculadora divide as parcelas?',
+    resposta: 'Em centavos inteiros: o valor cheio é dividido pelo número de parcelas e os centavos que sobram vão um a um para as primeiras parcelas. Assim a soma das parcelas é sempre igual ao valor cheio, sem perder nem ganhar centavo. A divisão que o seu estado aplica pode diferir em um centavo; vale a guia oficial.',
+  },
+  {
+    pergunta: 'A calculadora guarda o valor que eu digito?',
+    resposta: 'Não. O cálculo roda no seu aparelho e nada é enviado a servidor nem guardado. Também não pedimos Renavam, placa, CPF nem nome.',
+  },
+];
+
+const fontes = [
+  { nome: 'Constituição Federal, art. 155, III (competência dos estados para o IPVA), Planalto', url: 'https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm' },
+  { nome: 'Conselho Nacional de Política Fazendária (Confaz), Ministério da Fazenda', url: 'https://www.confaz.fazenda.gov.br/' },
+];
+
+// Exemplo ILUSTRATIVO: valores inventados para mostrar a conta, não são do IPVA de nenhum estado nem de nenhum veículo.
+const EXEMPLO = 200000; // R$ 2.000,00
+const PARCELAS_EX = 3;
+const RENDIMENTO_EX = 100; // 1% ao mês, só para ilustrar
+const linhas = [0, 500, 1000].map((d) => {
+  const r = calcular({ valor: EXEMPLO, descontoCentesimos: d, parcelas: PARCELAS_EX, rendimentoCentesimos: RENDIMENTO_EX });
+  return {
+    desconto: formatarPercentual(d),
+    aVista: formatarReais(r.aVista),
+    economia: formatarReais(r.economia),
+    parcela: formatarReais(r.parcelaMaior),
+    rendimento: formatarReais(r.rendimento ?? 0),
+    vale: r.vale === 'avista' ? 'À vista' : r.vale === 'parcelado' ? 'Parcelado' : 'Empate',
+  };
+});
+
+const titulo = 'IPVA à vista ou parcelado: calculadora';
+const description = 'Compare o IPVA à vista com desconto e parcelado: informe o valor, o desconto e as parcelas do seu estado e veja a economia. O cálculo roda no seu aparelho.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.pergunta, acceptedAnswer: { '@type': 'Answer', text: f.resposta } })),
+  },
+];
+---
+<Base title={titulo} description={description} type="article" jsonLd={jsonLd}>
+  <nav class="mb-3 flex flex-wrap gap-x-1 text-sm text-slate-500" aria-label="Trilha">
+    <a href="/" class="hover:text-marca">Início</a> › <a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> › <span>IPVA à vista ou parcelado</span>
+  </nav>
+
+  <h1 class="text-[27px] font-extrabold leading-tight text-slate-900 sm:text-[36px]">IPVA à vista ou parcelado: qual compensa?</h1>
+  <p class="mt-3 text-sm leading-relaxed text-slate-500">
+    Por <a href="/sobre/#quem-escreve" rel="author" class="font-medium text-slate-700 hover:text-marca">{AUTOR.nome}</a> · Regras conferidas em 03/12/2026
+  </p>
+
+  <p class="mt-5 text-[17px] leading-relaxed">
+    Pagar o IPVA à vista compensa quando o desconto da cota única é maior do que o dinheiro renderia enquanto você paga em parcelas. Quem decide o desconto e o número de parcelas é cada estado, e isso muda de um ano para o outro, então a calculadora não traz nenhum número pronto: você digita o que aparece no site da Sefaz do seu estado e ela mostra o valor à vista, cada parcela e a economia. Como ilustração (valores inventados, não são de nenhum estado), um IPVA de {formatarReais(EXEMPLO)} com {linhas[2].desconto} de desconto sai por {linhas[2].aVista} à vista, uma economia de {linhas[2].economia}.
+  </p>
+
+  <section class="mt-6 rounded-2xl border border-marca/20 bg-marca-clara p-4 sm:p-5" aria-label="Calculadora">
+    <form id="calc" class="grid gap-4" novalidate>
+      <div>
+        <label for="valor" class="block text-sm font-bold text-slate-900">Valor do IPVA, sem desconto (R$)</label>
+        <input id="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 2.000,00" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="desc" class="block text-sm font-bold text-slate-900">Desconto à vista (%)</label>
+          <input id="desc" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 5 (use 0 se não houver)" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        </div>
+        <div>
+          <label for="parc" class="block text-sm font-bold text-slate-900">Número de parcelas (1 a 12)</label>
+          <input id="parc" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: 3" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        </div>
+      </div>
+      <div>
+        <label for="rend" class="block text-sm font-bold text-slate-900">Rendimento mensal do dinheiro guardado (%) <span class="font-normal text-slate-600">(opcional)</span></label>
+        <input id="rend" type="text" inputmode="decimal" autocomplete="off" placeholder="deixe vazio se não souber" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        <p class="mt-1 text-sm text-slate-600">Quanto o valor renderia por mês se ficasse guardado enquanto você paga as parcelas. Sem esse campo, a calculadora mostra só a economia do desconto.</p>
+      </div>
+    </form>
+
+    <div class="mt-4" role="status" aria-live="polite" aria-atomic="true">
+    <div id="resultado" hidden>
+      <dl class="grid gap-2 sm:grid-cols-2">
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Valor à vista</dt><dd id="r-avista" class="text-xl font-extrabold text-slate-900"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Economia à vista</dt><dd id="r-economia" class="text-xl font-extrabold text-marca-escura"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600" id="t-parcela">Cada parcela</dt><dd id="r-parcela" class="text-xl font-extrabold text-slate-900"></dd><dd id="r-soma" class="text-sm text-slate-600"></dd></div>
+        <div class="rounded-xl bg-white p-3" id="box-rend" hidden><dt class="text-sm text-slate-600">Rendimento estimado ao parcelar</dt><dd id="r-rend" class="text-xl font-extrabold text-slate-900"></dd></div>
+      </dl>
+      <p id="r-conta" class="mt-3 text-sm text-slate-700"></p>
+      <p class="mt-2 text-sm text-slate-700">Referência de cálculo: a guia oficial é a da Sefaz do seu estado. Nada do que você digita sai do seu aparelho nem é guardado.</p>
+    </div>
+    </div>
+    <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden></p>
+  </section>
+
+  <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
+    <h2>Exemplo ilustrativo: IPVA de {formatarReais(EXEMPLO)} em {PARCELAS_EX} parcelas</h2>
+    <p><strong>Exemplo:</strong> os números abaixo foram inventados só para mostrar a conta. Não são o IPVA, o desconto nem o calendário de nenhum estado. O rendimento de {formatarPercentual(RENDIMENTO_EX)} ao mês também é só de ilustração e não é uma taxa que você vá encontrar.</p>
+    <table>
+      <thead><tr><th>Desconto (exemplo)</th><th>À vista</th><th>Economia</th><th>Parcela (maior)</th><th>Rendimento ao parcelar</th><th>Sai mais barato</th></tr></thead>
+      <tbody>
+        {linhas.map((l) => <tr><td>{l.desconto}</td><td>{l.aVista}</td><td>{l.economia}</td><td>{l.parcela}</td><td>{l.rendimento}</td><td>{l.vale}</td></tr>)}
+      </tbody>
+    </table>
+    <p>Quanto maior o desconto, mais fácil o à vista vencer. Quanto mais parcelas e quanto maior o rendimento, mais o parcelado se aproxima.</p>
+
+    <h2>Como a conta é feita</h2>
+    <ul>
+      <li><strong>À vista:</strong> valor cheio menos o desconto. Meio centavo arredonda para cima.</li>
+      <li><strong>Parcelas:</strong> o valor cheio dividido pelo número de parcelas, com os centavos que sobram distribuídos nas primeiras. A soma das parcelas é igual ao valor cheio.</li>
+      <li><strong>Comparação:</strong> a calculadora supõe que a primeira parcela vence na mesma data da cota única e as demais, uma por mês. Você guardaria o valor à vista, pagaria as parcelas com ele e o saldo renderia a taxa mensal informada. Se a economia do desconto for maior que esse rendimento, o à vista compensa.</li>
+      <li><strong>O que ela não faz:</strong> não considera inflação nem imposto sobre o rendimento, e não indica onde guardar o dinheiro. É uma conta de referência.</li>
+    </ul>
+
+    <h2>Onde ver o desconto e as datas do seu estado</h2>
+    <ol>
+      <li>Abra o site da Secretaria da Fazenda (Sefaz) do seu estado e confira que o endereço termina em .gov.br.</li>
+      <li>Procure a área de IPVA e o calendário do ano, que traz o desconto da cota única, o número de parcelas e as datas por final de placa.</li>
+      <li>Consulte o valor do IPVA do seu veículo com a placa e o Renavam, só no site oficial.</li>
+      <li>Digite aqui o valor, o desconto e as parcelas e compare.</li>
+      <li>Para pagar, emita a guia no próprio site da Sefaz ou use o banco, dentro do prazo.</li>
+    </ol>
+    <p>Para o passo a passo de pagamento, atraso e licenciamento, leia o guia <a href="/ipva/como-pagar-ipva/">como pagar o IPVA</a>.</p>
+  </div>
+
+  <div class="mt-6">
+    <Dica tipo="alerta" titulo="Golpe do boleto falso de IPVA">
+      Pague o IPVA somente pelo site da Sefaz do seu estado ou pelo seu banco, e confira o endereço antes de digitar placa ou Renavam. Desconfie de boleto, link ou QR Code de IPVA enviado por WhatsApp, SMS ou e-mail, mesmo com seus dados corretos, e de qualquer oferta de desconto fora do calendário oficial. Antes de pagar, confira se o beneficiário é o governo do seu estado.
+    </Dica>
+  </div>
+
+  <section class="mt-10">
+    <h2 class="mb-4 text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200">
+      {faq.map((f) => (
+        <details class="group p-4">
+          <summary class="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-slate-900">
+            <span>{f.pergunta}</span><span class="mt-0.5 text-xl leading-5 text-marca transition group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-2 text-slate-700">{f.resposta}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="mt-8 rounded-2xl border border-slate-200 p-4">
+    <h2 class="mb-2 text-lg font-bold text-slate-900">Fontes oficiais consultadas</h2>
+    <ul class="list-disc space-y-1 pl-5 text-[15px]">
+      {fontes.map((f) => <li><a href={f.url} rel="nofollow noopener" target="_blank" class="text-marca hover:underline">{f.nome}</a></li>)}
+    </ul>
+    <p class="mt-3 text-sm text-slate-600">Conferido em 03/12/2026.</p>
+  </section>
+
+  <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+    Regras e valores mudam por estado e por ano. Antes de pagar, confira o valor e as datas no site da Sefaz do seu estado. O {SITE.name} não emite guias nem recebe pagamentos.
+  </p>
+</Base>
+
+<script>
+  import { calcular, parseReais, parsePercentual, parseParcelas, formatarReais, formatarPercentual } from '../../lib/ipva.js';
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
+  const valor = $('valor'), desc = $('desc'), parc = $('parc'), rend = $('rend');
+
+  function erro(msg: string) { $('erro').textContent = msg; $('erro').hidden = false; $('resultado').hidden = true; }
+
+  function atualizar() {
+    $('erro').hidden = true;
+    if (!valor.value.trim() || !desc.value.trim() || !parc.value.trim()) { $('resultado').hidden = true; return; }
+    const v = parseReais(valor.value);
+    if (v === null || v === 0 || v > 100000000) return erro('Digite o valor do IPVA maior que zero e até 1.000.000,00, como 2.000,00.');
+    const d = parsePercentual(desc.value);
+    if (d === null || d > 10000) return erro('Digite o desconto como 5 ou 7,5 (até 2 casas decimais, no máximo 100). Use 0 se não houver.');
+    const n = parseParcelas(parc.value);
+    if (n === null) return erro('Digite o número de parcelas, de 1 a 12.');
+    let rc: number | null = null;
+    if (rend.value.trim()) {
+      rc = parsePercentual(rend.value);
+      if (rc === null || rc > 10000) return erro('Digite o rendimento mensal como 0,8 (até 2 casas decimais) ou deixe vazio.');
+    }
+    const r = calcular({ valor: v, descontoCentesimos: d, parcelas: n, rendimentoCentesimos: rc });
+    $('r-avista').textContent = formatarReais(r.aVista);
+    $('r-economia').textContent = formatarReais(r.economia);
+    if (n === 1) {
+      $('t-parcela').textContent = 'Parcela única';
+      $('r-parcela').textContent = formatarReais(r.parcelaMaior);
+      $('r-soma').textContent = '';
+    } else {
+      const igual = r.parcelaMaior === r.parcelaMenor;
+      $('t-parcela').textContent = `${n} parcelas de`;
+      $('r-parcela').textContent = formatarReais(r.parcelaMaior);
+      $('r-soma').textContent = (igual ? '' : `As últimas saem a ${formatarReais(r.parcelaMenor)}. `) + `Soma: ${formatarReais(v)}`;
+    }
+    $('box-rend').hidden = r.rendimento === null;
+    if (r.rendimento !== null) {
+      $('r-rend').textContent = formatarReais(r.rendimento);
+      const conta = `Conta: economia à vista de ${formatarReais(r.economia)} contra rendimento de ${formatarReais(r.rendimento)} ao parcelar (${formatarPercentual(rc as number)} ao mês). `;
+      $('r-conta').textContent = conta + (r.vale === 'avista'
+        ? 'O desconto supera o rendimento: nesta conta, vale mais pagar à vista, se você tem o dinheiro disponível.'
+        : r.vale === 'parcelado'
+          ? 'O rendimento supera o desconto: nesta conta, parcelar sai mais barato, desde que as parcelas não tenham juros e você não atrase.'
+          : 'Desconto e rendimento empatam: escolha pelo que cabe melhor no seu orçamento.');
+    } else {
+      $('r-conta').textContent = d === 0
+        ? 'Sem desconto à vista, não há economia em pagar de uma vez. Informe o rendimento para comparar com o parcelamento.'
+        : `Pagando à vista você economiza ${formatarReais(r.economia)}. Informe o rendimento mensal do dinheiro guardado para comparar com o parcelamento.`;
+    }
+    $('resultado').hidden = false;
+  }
+  [valor, desc, parc, rend].forEach((el) => el.addEventListener('input', atualizar));
+  $('calc').addEventListener('submit', (e) => e.preventDefault());
+</script>
