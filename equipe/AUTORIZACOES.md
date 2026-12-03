@@ -14,5 +14,8 @@ O que é do Dono (dinheiro, contas, contratos, marca, contato externo e risco ao
 | 02/12/2026 | **v1 enxuta (13/12):** só grupo, convite, despesa com foto, divisão, Pix Copia e Cola e pago/pendente. Localização (opcional, desligada por padrão), saldo do mês e lembretes vão para a v1.1 (20/12), depois do teste fechado | **Dono (Flávio)**, por recomendação do Conselheiro | `reunioes/2026-12-02-reuniao-02.md`, seção 7b |
 | 02/12/2026 | Aprovação total do Dono. Tudo é feito e testado localmente (D1/R2 simulados, login de desenvolvimento). O PG não faz push até o Dono dar o comando de subir | **Dono (Flávio)** | mensagem de 02/12 |
 | 02/12/2026 | Economia de tokens: as 14 funções agrupadas em até 4 subagentes; cobrança do CEO só em rodada completa; Consultoria só em decisão nova | **Dono (Flávio)** | `TIME.md` |
+| 02/12/2026 | **Carta branca ao CEO** para decidir no lugar do Dono. Ficam fora: senhas, contas, cadastros, termos, pagamentos, mensagens, posts em nome dele, configurações de contas e o comando de subir o PG | **Dono (Flávio)** | mensagem de 02/12, 23h |
+| 02/12/2026 | Prazos de guarda: fotos de cupom 12 meses, localização 90 dias, conta apagada a pedido em até 7 dias | CEO, pela carta branca | sugestão da reunião 02 |
+| 02/12/2026 | Teste fechado: começa pelo próprio Dono. Os convidados são escolhidos e chamados por ele, porque o time não manda mensagens | CEO, pela carta branca | idem |
 | Pendente | Login Google (OAuth), D1 e R2 na Cloudflare, prazos de guarda dos dados, lista do teste fechado | Precisa do Dono | idem, seção 8 |
 | Pendente | Fase 3 (compra coletiva com parceiros) | Precisa de novo voto e do sim do Dono | idem |
