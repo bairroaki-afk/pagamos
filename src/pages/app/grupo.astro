@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
   <a href="/app/" class="inline-flex min-h-[44px] items-center text-[16px] text-marca">&larr; Meus grupos</a>
   <h1 id="titulo" class="font-titulo text-2xl font-extrabold text-marca-escura">Grupo</h1>
   <div id="tela" class="mt-5 pb-24" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <div id="aviso" role="status" class="fixed inset-x-0 z-40 px-4" style="bottom: calc(5.5rem + env(safe-area-inset-bottom))"></div>
   <div id="barra" hidden class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 pt-3 backdrop-blur" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))">
     <a id="nova-despesa" href="/app/nova-despesa/" class="mx-auto flex min-h-[48px] w-full max-w-md items-center justify-center rounded-xl bg-cta px-5 py-3 text-center text-[17px] font-bold text-white hover:opacity-90">+ Nova despesa</a>
   </div>
@@ -12,6 +13,7 @@ import Base from '../../layouts/Base.astro';
     import {
       chamarApi, mostrarEstado, el, dividasDoGrupo, alterarPagamentos, MSG_ERRO_MARCAR, detalheDespesa, formatarCentavos, rotuloPessoas,
       saldoDoUsuario, frasesDoSaldo, linkConvite, linkWhatsApp, CLASSE_BOTAO, CLASSE_BOTAO_2,
+      AVISO_PAGAMENTO_MS, MSG_AVISO_DESFEITO, avisoDePagamento, chaveCartao,
     } from '../../../app/lib/ui.js';
 
     const tela = document.getElementById('tela')!;
@@ -19,6 +21,33 @@ import Base from '../../layouts/Base.astro';
     const barra = document.getElementById('barra')!;
     const id = new URLSearchParams(location.search).get('id');
     const H2 = 'text-[14px] font-bold uppercase tracking-wide text-slate-600';
+    const aviso = document.getElementById('aviso')!;
+    let temporizadorAviso: ReturnType<typeof setTimeout> | undefined;
+
+    // Aviso de 5 s (role="status" fica fora da #tela, que é refeita a cada recarga). Só textContent.
+    // desfazer: se vier, mostra o botão Desfazer de 48px; some sozinho depois de AVISO_PAGAMENTO_MS.
+    function mostrarAviso(texto: string, desfazer?: () => void) {
+      clearTimeout(temporizadorAviso);
+      const caixa = el('div', { classe: 'mx-auto flex w-full max-w-md items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-2 text-white shadow-lg' }, [
+        el('span', { texto, classe: 'text-[16px] font-semibold' }),
+      ]);
+      if (desfazer) {
+        const b = el('button', { texto: 'Desfazer', classe: 'min-h-[48px] min-w-[48px] shrink-0 rounded-lg px-3 text-[16px] font-bold text-amber-300 underline hover:text-amber-200', attrs: { type: 'button' } });
+        b.addEventListener('click', () => { clearTimeout(temporizadorAviso); aviso.replaceChildren(); desfazer(); });
+        caixa.append(b);
+      }
+      aviso.replaceChildren(caixa);
+      temporizadorAviso = setTimeout(() => aviso.replaceChildren(), AVISO_PAGAMENTO_MS);
+    }
+
+    // Leva o foco do teclado ao cartão da dívida que mudou (ou ao título da lista se ele sumiu).
+    function focarCartao(chave: string) {
+      const alvo = Array.from(tela.querySelectorAll<HTMLElement>('li[data-cartao]')).find((e) => e.getAttribute('data-cartao') === chave)
+        ?? tela.querySelector<HTMLElement>('h2');
+      if (!alvo) return;
+      alvo.setAttribute('tabindex', '-1');
+      alvo.focus();
+    }
 
     // Convidar: gera um link de uso único (7 dias) pela API; só então mostra Copiar e WhatsApp.
     function blocoConvite(nomeGrupo: string) {
@@ -56,7 +85,7 @@ import Base from '../../layouts/Base.astro';
       const corStatus = pago ? 'text-emerald-800' : d.podeMarcar ? 'text-amber-800' : 'text-slate-700';
       const msg = el('p', { classe: 'mt-2 min-h-[1.25rem] text-[15px] font-semibold text-red-700', attrs: { role: 'alert' } });
       const acoes = el('div', { classe: 'mt-3 space-y-2' });
-      const li = el('li', { classe: 'rounded-xl border px-4 py-3 ' + cor }, [
+      const li = el('li', { classe: 'rounded-xl border px-4 py-3 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40 ' + cor, attrs: { 'data-cartao': chaveCartao(d, pago) } }, [
         el('span', { texto: d.titulo, classe: 'block text-[19px] font-extrabold leading-snug text-slate-900' }),
         el('span', { texto: d.status, classe: 'mt-1 block text-[15px] font-semibold ' + corStatus }),
       ]);
@@ -67,7 +96,13 @@ import Base from '../../layouts/Base.astro';
         botoes[0].textContent = rotuloCarregando;
         const r = await alterarPagamentos(d.ids, valor);
         if (r.estado === 'teste_fechado' || r.estado === 'nao_membro') return mostrarEstado(tela, r.estado);
-        if (r.feitos > 0) { avisoErro = r.ok ? '' : MSG_ERRO_MARCAR; return carregar(true); } // mudou algo: mostra a verdade do servidor
+        if (r.feitos > 0) { // mudou algo: mostra a verdade do servidor, avisa e leva o foco ao cartão alterado
+          avisoErro = r.ok ? '' : MSG_ERRO_MARCAR;
+          await carregar(true);
+          focarCartao(chaveCartao(d, valor));
+          if (r.ok) mostrarAviso(avisoDePagamento(valor), () => desfazer(d, valor));
+          return;
+        }
         botoes.forEach((b, i) => { b.disabled = false; b.textContent = textos[i]; });
         msg.textContent = MSG_ERRO_MARCAR;
       };
@@ -96,6 +131,20 @@ import Base from '../../layouts/Base.astro';
     }
 
     let avisoErro = '';
+
+    // Desfazer: mesma API do "Voltar para pendente" / "Marcar como pago", no sentido contrário.
+    async function desfazer(d: any, valorAplicado: boolean) {
+      const r = await alterarPagamentos(d.ids, !valorAplicado);
+      if (r.estado === 'teste_fechado' || r.estado === 'nao_membro') return mostrarEstado(tela, r.estado);
+      if (r.feitos > 0) {
+        avisoErro = r.ok ? '' : MSG_ERRO_MARCAR;
+        await carregar(true);
+        focarCartao(chaveCartao(d, !valorAplicado));
+        if (r.ok) mostrarAviso(MSG_AVISO_DESFEITO);
+        return;
+      }
+      mostrarAviso(MSG_ERRO_MARCAR);
+    }
 
     async function carregar(silencioso = false) {
       if (!id) return mostrarEstado(tela, 'nao_membro');

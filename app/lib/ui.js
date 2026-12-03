@@ -242,3 +242,17 @@ export async function alterarPagamentos(ids, pago, chamar = chamarApi) {
   }
   return { ok: true, feitos, estado: 'ok' };
 }
+
+/** Aviso de 5 s depois de mudar o status de uma dívida (tela 9). Só texto; o botão Desfazer chama a API inversa. */
+export const AVISO_PAGAMENTO_MS = 5000;
+export const MSG_AVISO_PAGO = 'Marcado como pago.';
+export const MSG_AVISO_PENDENTE = 'Voltou para pendente.';
+export const MSG_AVISO_DESFEITO = 'Desfeito. A dívida voltou ao estado anterior.';
+export function avisoDePagamento(virouPago) {
+  return virouPago ? MSG_AVISO_PAGO : MSG_AVISO_PENDENTE;
+}
+
+/** Chave estável de um cartão de dívida (quem deve, quem recebe, status). Sobrevive ao recarregar a lista. */
+export function chaveCartao(d, pago) {
+  return `${d?.de ?? ''}|${d?.para ?? ''}|${pago ? 'pago' : 'pendente'}`;
+}

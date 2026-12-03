@@ -112,7 +112,7 @@ const jsonLd = [
     <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden></p>
   </section>
   <ParceiroCalculadora calculadora="ipva-a-vista-ou-parcelado" />
-  <Anuncio posicao="meio" />
+  <Anuncio posicao="meio" aguardarResultado />
 
   <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
     <h2>Exemplo ilustrativo: IPVA de {formatarReais(EXEMPLO)} em {PARCELAS_EX} parcelas</h2>
@@ -125,6 +125,8 @@ const jsonLd = [
     </table>
     <p>Quanto maior o desconto, mais fácil o à vista vencer. Quanto mais parcelas e quanto maior o rendimento, mais o parcelado se aproxima.</p>
 
+  </div>
+  <div class="prose prose-slate mt-0 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
     <h2>Como a conta é feita</h2>
     <ul>
       <li><strong>À vista:</strong> valor cheio menos o desconto. Meio centavo arredonda para cima.</li>
@@ -163,7 +165,6 @@ const jsonLd = [
       ))}
     </div>
   </section>
-  <Anuncio posicao="fim" />
 
   <section class="mt-8 rounded-2xl border border-slate-200 p-4">
     <h2 class="mb-2 text-lg font-bold text-slate-900">Fontes oficiais consultadas</h2>
@@ -172,6 +173,7 @@ const jsonLd = [
     </ul>
     <p class="mt-3 text-sm text-slate-600">Conferido em 03/12/2026.</p>
   </section>
+  <Anuncio posicao="fim" />
 
   <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
     Regras e valores mudam por estado e por ano. Antes de pagar, confira o valor e as datas no site da Sefaz do seu estado. O {SITE.name} não emite guias nem recebe pagamentos.
@@ -179,6 +181,7 @@ const jsonLd = [
 </Base>
 
 <script>
+  import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
   import { calcular, parseReais, parsePercentual, parseParcelas, formatarReais, formatarPercentual } from '../../lib/ipva.js';
 
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
@@ -228,6 +231,7 @@ const jsonLd = [
         : `Pagando à vista você economiza ${formatarReais(r.economia)}. Informe o rendimento mensal do dinheiro guardado para comparar com o parcelamento.`;
     }
     $('resultado').hidden = false;
+    avisarCalculoValido();
   }
   [valor, desc, parc, rend].forEach((el) => el.addEventListener('input', atualizar));
   $('calc').addEventListener('submit', (e) => e.preventDefault());

@@ -199,3 +199,11 @@ test('dist/: calculadoras com parceiro usam selo Parceiro e rel sponsored nofoll
     for (const a of bloco[0].match(/<a\b[^>]*>/g) ?? []) assert.match(a, /rel="sponsored nofollow noopener"/, c);
   }
 });
+
+test('sintético: bloco "meio" aguardando resultado (visibility oculto, rótulo presente) segue as mesmas regras', () => {
+  const aguarda = '<aside class="anuncio-aguarda my-8 min-h-[280px]" aria-label="Publicidade" data-anuncio-aguarda><p>Publicidade</p><ins class="adsbygoogle"></ins></aside>';
+  assert.deepEqual(checarAnuncios(pagina(`<h1>T</h1><section><p>resultado</p></section>${aguarda}<p>a</p><p>b</p>${ALERTA}`)), []);
+  assert.ok(checarAnuncios(pagina(`${aguarda}<h1>T</h1>`)).some((x) => /h1/.test(x)));
+  assert.ok(checarAnuncios(pagina(`<h1>T</h1>${aguarda}${ALERTA}`)).some((x) => /alerta/.test(x)));
+  assert.ok(checarAnuncios(pagina('<h1>T</h1><aside aria-label="Publicidade" data-anuncio-aguarda><ins class="adsbygoogle"></ins></aside>')).some((x) => /rótulo/.test(x)));
+});

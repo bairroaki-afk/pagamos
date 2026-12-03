@@ -99,7 +99,7 @@ const jsonLd = [
     <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden>Digite um valor válido, como 293,47.</p>
   </section>
   <ParceiroCalculadora calculadora="desconto-multa" />
-  <Anuncio posicao="meio" />
+  <Anuncio posicao="meio" aguardarResultado />
 
   <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
     <h2>Valores da multa por natureza e com desconto</h2>
@@ -112,6 +112,8 @@ const jsonLd = [
     </table>
     <p>Algumas infrações têm fator multiplicador, previsto no próprio CTB para aquela infração (art. 258, § 2º). Nesse caso, o desconto incide sobre o valor já multiplicado. A calculadora aceita o fator que você informar; na dúvida, digite o valor da notificação.</p>
 
+  </div>
+  <div class="prose prose-slate mt-0 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
     <h2>Como funcionam os dois descontos</h2>
     <ul>
       <li><strong>20%:</strong> pagamento até a data de vencimento expressa na notificação, por 80% do valor (art. 284, caput).</li>
@@ -140,7 +142,6 @@ const jsonLd = [
       ))}
     </div>
   </section>
-  <Anuncio posicao="fim" />
 
   <section class="mt-8 rounded-2xl border border-slate-200 p-4">
     <h2 class="mb-2 text-lg font-bold text-slate-900">Fontes oficiais consultadas</h2>
@@ -149,6 +150,7 @@ const jsonLd = [
     </ul>
     <p class="mt-3 text-sm text-slate-600">Conferido em 02/12/2026. Valores de referência 2026.</p>
   </section>
+  <Anuncio posicao="fim" />
 
   <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
     Prazos, valores e regras mudam e variam conforme o órgão autuador. Antes de pagar, confira na notificação e no site oficial. O {SITE.name} não emite guias nem recebe pagamentos.
@@ -156,6 +158,7 @@ const jsonLd = [
 </Base>
 
 <script>
+  import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
   import { VALOR_NATUREZA, valorPorNatureza, calcular, parseReais, formatarReais } from '../../lib/multa.js';
 
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
@@ -183,6 +186,7 @@ const jsonLd = [
     $('r-40').textContent = formatarReais(r.com40);
     $('e-40').textContent = `Economia de ${formatarReais(r.economia40)}`;
     $('resultado').hidden = false;
+    avisarCalculoValido();
   }
   tipo.addEventListener('change', atualizar);
   fator.addEventListener('input', atualizar);

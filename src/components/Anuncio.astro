@@ -1,16 +1,44 @@
 ---
 // Bloco de anúncio do AdSense. Só aparece quando adsenseClient e o slot estão configurados
 // (sem slot, valem os "Anúncios automáticos" do painel). Altura mínima evita CLS.
+//
+// aguardarResultado (usado no bloco "meio" das calculadoras): o espaço fica reservado desde o início
+// (min-height fixo, então nada se mexe quando o anúncio aparece), mas o bloco fica invisível e o anúncio
+// NÃO é carregado até o primeiro cálculo com resultado válido. A página da calculadora avisa com
+// document.dispatchEvent(new Event('calculo-valido')) (ver src/lib/anuncio-apos-calculo.js).
+// Sem JS: o bloco inteiro some (display:none via @media (scripting: none)); como nada muda depois,
+// não há CLS e não sobra um buraco em branco. Sem slot configurado, o componente continua invisível (nada é renderizado).
 import { SITE } from '../config';
-interface Props { posicao: 'topo' | 'meio' | 'fim' }
-const { posicao } = Astro.props;
+interface Props { posicao: 'topo' | 'meio' | 'fim'; aguardarResultado?: boolean }
+const { posicao, aguardarResultado = false } = Astro.props;
 const slot = SITE.adsenseSlots[posicao];
 const ativo = Boolean(SITE.adsenseClient && slot);
 ---
-{ativo && (
+{ativo && !aguardarResultado && (
   <aside class="my-8 min-h-[280px] overflow-hidden rounded-xl bg-slate-50" aria-label="Publicidade">
     <p class="px-3 pt-2 text-[11px] uppercase tracking-wider text-slate-400">Publicidade</p>
     <ins class="adsbygoogle block" style="display:block" data-ad-client={SITE.adsenseClient} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
     <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
   </aside>
 )}
+{ativo && aguardarResultado && (
+  <aside class="anuncio-aguarda my-8 min-h-[280px] overflow-hidden rounded-xl bg-slate-50" aria-label="Publicidade" data-anuncio-aguarda>
+    <p class="px-3 pt-2 text-[11px] uppercase tracking-wider text-slate-400">Publicidade</p>
+    <ins class="adsbygoogle block" style="display:block" data-ad-client={SITE.adsenseClient} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline>
+      (function () {
+        var bloco = document.currentScript && document.currentScript.parentElement;
+        if (!bloco) return;
+        document.addEventListener('calculo-valido', function () {
+          if (bloco.hasAttribute('data-liberado')) return;
+          bloco.setAttribute('data-liberado', '');
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        }, { once: true });
+      })();
+    </script>
+  </aside>
+)}
+<style is:global>
+  .anuncio-aguarda:not([data-liberado]) { visibility: hidden; }
+  @media (scripting: none) { .anuncio-aguarda { display: none; } }
+</style>

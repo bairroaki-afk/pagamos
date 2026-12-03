@@ -169,3 +169,14 @@ test('alterarPagamentos: chama POST/DELETE por id e para no primeiro erro', asyn
   assert.deepEqual(await alterarPagamentos(['a', 'b', 'c'], true, falha2), { ok: false, feitos: 1, estado: 'erro' });
   assert.equal(n, 2);
 });
+
+import { AVISO_PAGAMENTO_MS, avisoDePagamento, chaveCartao } from '../app/lib/ui.js';
+
+test('aviso de pagamento: 5 s, texto certo e chave do cartão distingue pendente de pago', () => {
+  assert.equal(AVISO_PAGAMENTO_MS, 5000);
+  assert.equal(avisoDePagamento(true), 'Marcado como pago.');
+  assert.equal(avisoDePagamento(false), 'Voltou para pendente.');
+  const d = { de: 'u1', para: 'u2' };
+  assert.notEqual(chaveCartao(d, true), chaveCartao(d, false));
+  assert.equal(chaveCartao(d, true), chaveCartao({ de: 'u1', para: 'u2', ids: ['x'] }, true));
+});

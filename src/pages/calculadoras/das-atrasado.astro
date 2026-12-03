@@ -109,7 +109,7 @@ const jsonLd = [
     <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden></p>
   </section>
   <ParceiroCalculadora calculadora="das-atrasado" />
-  <Anuncio posicao="meio" />
+  <Anuncio posicao="meio" aguardarResultado />
 
   <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
     <h2>Multa por dias de atraso: exemplo com DAS de {formatarReais(EXEMPLO)}</h2>
@@ -122,6 +122,8 @@ const jsonLd = [
     </table>
     <p>A multa cresce 0,33% a cada dia e para de crescer no teto de 20%, que chega no 61º dia. Depois disso, só os juros continuam aumentando.</p>
 
+  </div>
+  <div class="prose prose-slate mt-0 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
     <h2>Como a conta é feita</h2>
     <ul>
       <li><strong>Dias de atraso:</strong> contados a partir do primeiro dia depois do vencimento até o dia do pagamento. Quem paga até o vencimento não tem multa nem juros.</li>
@@ -160,7 +162,6 @@ const jsonLd = [
       ))}
     </div>
   </section>
-  <Anuncio posicao="fim" />
 
   <section class="mt-8 rounded-2xl border border-slate-200 p-4">
     <h2 class="mb-2 text-lg font-bold text-slate-900">Fontes oficiais consultadas</h2>
@@ -169,6 +170,7 @@ const jsonLd = [
     </ul>
     <p class="mt-3 text-sm text-slate-600">Conferido em 03/12/2026.</p>
   </section>
+  <Anuncio posicao="fim" />
 
   <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
     Regras e valores mudam. Antes de pagar, confira o valor no PGMEI. O {SITE.name} não emite guias nem recebe pagamentos.
@@ -176,6 +178,7 @@ const jsonLd = [
 </Base>
 
 <script>
+  import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
   import { calcular, parseReais, parsePercentual, formatarReais, formatarPercentual } from '../../lib/das.js';
 
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
@@ -210,6 +213,7 @@ const jsonLd = [
         ? 'Juros calculados com a Selic informada, mais 1% do mês do pagamento.'
         : 'Juros: Selic acumulada + 1% no mês do pagamento. O valor exato sai no PGMEI. Aqui está só o 1% do mês do pagamento, então o total real tende a ser maior.';
     $('resultado').hidden = false;
+    avisarCalculoValido();
   }
   [valor, venc, pag, selic].forEach((el) => el.addEventListener('input', atualizar));
   $('calc').addEventListener('submit', (e) => e.preventDefault());
