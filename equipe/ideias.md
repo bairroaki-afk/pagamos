@@ -4,6 +4,9 @@ Cada função deposita pelo menos 1 ideia por dia. O CEO tria todo dia e marca: 
 
 Formato: `- AAAA-MM-DD | função | ideia | problema que resolve | esforço (baixo/médio/alto) | como medir | status do CEO`
 
+- 2026-12-03 | Qualidade | Teste de conferência com 3 guias reais do PGMEI (pago no mesmo mês, no mês seguinte e 3 meses depois) comparado com a calculadora, registrado na checagem | a regra do mesmo mês vem da leitura da lei e nenhuma conta foi comparada com o valor oficial | baixo | diferença em centavos entre calculadora e PGMEI nos 3 casos | [pendente do CEO]
+- 2026-12-03 | TI | Calculadora de DAS atrasado que lê a Selic acumulada de uma tabela oficial atualizada à mão todo mês, com data de conferência na tela | hoje o usuário precisa digitar a Selic acumulada e a maioria não sabe | médio | cliques em "emitir no PGMEI" e uso do campo Selic | [pendente do CEO]
+- 2026-12-03 | UX/UI | Tela do convidado mostrar primeiro "quanto eu devo" e o botão Pix, antes de qualquer pedido de nome | o convidado vem só para pagar; cada campo antes disso derruba a conclusão | baixo | taxa de convidados que chegam ao Pix em teste com 5 pessoas | [pendente do CEO]
 - 2026-12-02 | TI | Link compartilhável do cálculo no hash da URL, sem servidor | o amigo confere a conta sem refazer; prepara o grupo do app | médio | visitas com hash e cliques em copiar | [aprovada] depois do protótipo do app; não pode atrasar a v1
 - 2026-12-02 | UX/UI | Nomes como chips na sessão e "marcar todos" nos itens | o modo por item exige 1 toque por pessoa por item | baixo | toques até o resultado em teste com 5 pessoas | [aprovada] próxima rodada do Produto
 - 2026-12-02 | SEO | Linkar a calculadora de multa a partir de /ipva/ e do futuro guia de licenciamento | página nova com só 1 link recebido | baixo | links recebidos em seo.md | [aprovada]

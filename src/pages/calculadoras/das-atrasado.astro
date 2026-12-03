@@ -1,0 +1,211 @@
+---
+import Base from '../../layouts/Base.astro';
+import Dica from '../../components/mdx/Dica.astro';
+import { SITE, AUTOR } from '../../config';
+import { calcular, multaEmCentavos, formatarReais, formatarPercentual, multaCentesimos } from '../../lib/das.js';
+
+const faq = [
+  {
+    pergunta: 'Qual é a multa do DAS MEI em atraso?',
+    resposta: 'A multa de mora é de 0,33% por dia de atraso, contada a partir do primeiro dia depois do vencimento até o dia do pagamento, e limitada a 20% do valor (Lei 9.430/1996, art. 61, aplicada ao Simples pelo art. 35 da LC 123/2006). O teto é atingido no 61º dia de atraso.',
+  },
+  {
+    pergunta: 'Como são calculados os juros do DAS atrasado?',
+    resposta: 'Pela taxa Selic acumulada mensalmente, a partir do primeiro dia do mês seguinte ao vencimento até o mês anterior ao do pagamento, e de 1% no mês do pagamento (Lei 9.430/1996, art. 61, § 3º, c/c art. 5º, § 3º). Como os juros começam no mês seguinte ao vencimento, quem paga no mesmo mês do vencimento paga só a multa, sem juros. A Selic muda de mês a mês, por isso a calculadora não traz nenhuma embutida: se você souber a Selic acumulada do período, informe no campo opcional; se não, o valor exato sai no PGMEI.',
+  },
+  {
+    pergunta: 'Posso pagar a guia antiga do DAS depois do vencimento?',
+    resposta: 'O caminho seguro é emitir uma guia atualizada no PGMEI, que já traz multa e juros. Pagar o valor original da guia vencida deixa uma diferença em aberto. O valor oficial é sempre o que o PGMEI mostrar.',
+  },
+  {
+    pergunta: 'O resultado da calculadora é o valor exato que vou pagar?',
+    resposta: 'Não. É uma referência. Se o pagamento cair em mês posterior ao do vencimento e você não informar a Selic, o resultado é uma estimativa mínima (multa mais 1% do mês do pagamento), e o total real tende a ser maior. O valor oficial é o do PGMEI, no portal do Simples Nacional.',
+  },
+  {
+    pergunta: 'A calculadora guarda o valor ou as datas que eu digito?',
+    resposta: 'Não. O cálculo roda no seu aparelho e nada é enviado a servidor nem guardado. Também não pedimos CNPJ, CPF nem nome.',
+  },
+];
+
+const fontes = [
+  { nome: 'Lei Complementar nº 123/2006, art. 35, Planalto', url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm' },
+  { nome: 'Lei nº 9.430/1996, art. 61 e art. 5º, § 3º, Planalto', url: 'https://www.planalto.gov.br/ccivil_03/leis/l9430.htm' },
+  { nome: 'Portal do Simples Nacional (PGMEI), Receita Federal', url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/' },
+];
+
+// Exemplo calculado pela mesma fórmula da calculadora (valor de exemplo, não é o valor do DAS de ninguém).
+const EXEMPLO = 8000;
+// 1% do mês do pagamento, só quando o pagamento cai em mês posterior ao do vencimento (valor fixo sobre o exemplo).
+const umPorCentoExemplo = calcular({ valor: EXEMPLO, vencimento: '2026-11-20', pagamento: '2026-12-01' }).juros;
+const linhas = [10, 30, 61].map((d) => ({
+  dias: d === 61 ? '61 ou mais' : String(d),
+  pct: formatarPercentual(multaCentesimos(d)),
+  multa: formatarReais(multaEmCentavos(EXEMPLO, d)),
+  umPorCento: formatarReais(umPorCentoExemplo),
+  total: formatarReais(EXEMPLO + multaEmCentavos(EXEMPLO, d) + umPorCentoExemplo),
+}));
+
+const titulo = 'Calculadora de atraso do DAS MEI: multa e juros';
+const description = 'Calcule a multa de 0,33% ao dia (teto de 20%) e a estimativa de juros do DAS MEI pago em atraso. O cálculo roda no seu aparelho e o valor oficial sai no PGMEI.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.pergunta, acceptedAnswer: { '@type': 'Answer', text: f.resposta } })),
+  },
+];
+---
+<Base title={titulo} description={description} type="article" jsonLd={jsonLd}>
+  <nav class="mb-3 flex flex-wrap gap-x-1 text-sm text-slate-500" aria-label="Trilha">
+    <a href="/" class="hover:text-marca">Início</a> › <a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> › <span>DAS atrasado</span>
+  </nav>
+
+  <h1 class="text-[27px] font-extrabold leading-tight text-slate-900 sm:text-[36px]">Calculadora de atraso do DAS MEI</h1>
+  <p class="mt-3 text-sm leading-relaxed text-slate-500">
+    Por <a href="/sobre/#quem-escreve" rel="author" class="font-medium text-slate-700 hover:text-marca">{AUTOR.nome}</a> · Regras conferidas em 03/12/2026
+  </p>
+
+  <p class="mt-5 text-[17px] leading-relaxed">
+    No DAS atrasado você paga a multa de mora de 0,33% por dia de atraso, com teto de 20% do valor, mais juros, que só existem se você pagar em mês posterior ao do vencimento (Selic acumulada e 1% no mês do pagamento). No mesmo mês do vencimento, paga só a multa. Para um DAS de {formatarReais(EXEMPLO)} pago com 30 dias de atraso, a multa é de {linhas[1].multa} ({linhas[1].pct}). O valor oficial, com os juros exatos, é o que o PGMEI mostra ao emitir a guia atualizada.
+  </p>
+
+  <section class="mt-6 rounded-2xl border border-marca/20 bg-marca-clara p-4 sm:p-5" aria-label="Calculadora">
+    <form id="calc" class="grid gap-4" novalidate>
+      <div>
+        <label for="valor" class="block text-sm font-bold text-slate-900">Valor do DAS (R$)</label>
+        <input id="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="ex.: 80,00" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="venc" class="block text-sm font-bold text-slate-900">Data de vencimento</label>
+          <input id="venc" type="date" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        </div>
+        <div>
+          <label for="pag" class="block text-sm font-bold text-slate-900">Data em que vai pagar</label>
+          <input id="pag" type="date" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        </div>
+      </div>
+      <div>
+        <label for="selic" class="block text-sm font-bold text-slate-900">Selic acumulada no período (%) <span class="font-normal text-slate-600">(opcional)</span></label>
+        <input id="selic" type="text" inputmode="decimal" autocomplete="off" placeholder="deixe vazio se não souber" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[17px]" />
+        <p class="mt-1 text-sm text-slate-600">Soma da Selic mensal do mês seguinte ao vencimento até o mês anterior ao pagamento. Só vale se o pagamento for em mês posterior ao do vencimento. Se deixar vazio, a calculadora estima só a multa e o 1% do mês do pagamento.</p>
+      </div>
+    </form>
+
+    <div class="mt-4" role="status" aria-live="polite" aria-atomic="true">
+    <div id="resultado" hidden>
+      <dl class="grid gap-2 sm:grid-cols-2">
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Dias de atraso</dt><dd id="r-dias" class="text-xl font-extrabold text-slate-900"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600">Multa de mora</dt><dd id="r-multa" class="text-xl font-extrabold text-marca-escura"></dd><dd id="r-pct" class="text-sm text-slate-600"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600" id="t-juros">Juros</dt><dd id="r-juros" class="text-xl font-extrabold text-marca-escura"></dd></div>
+        <div class="rounded-xl bg-white p-3"><dt class="text-sm text-slate-600" id="t-total">Total</dt><dd id="r-total" class="text-xl font-extrabold text-slate-900"></dd></div>
+      </dl>
+      <p id="r-aviso" class="mt-3 text-sm text-slate-700"></p>
+      <p class="mt-2 text-sm text-slate-700">Referência de cálculo: o valor oficial é o do PGMEI. Nada do que você digita sai do seu aparelho nem é guardado.</p>
+    </div>
+    </div>
+    <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden></p>
+  </section>
+
+  <div class="prose prose-slate mt-8 max-w-none prose-h2:mt-10 prose-h2:text-[24px] prose-a:text-marca prose-table:text-sm">
+    <h2>Multa por dias de atraso: exemplo com DAS de {formatarReais(EXEMPLO)}</h2>
+    <p>A tabela usa a mesma fórmula da calculadora, com um valor de exemplo (não é o valor do seu DAS). A coluna de juros mostra só o 1% do mês do pagamento, que vale quando o pagamento cai em mês posterior ao do vencimento; a Selic acumulada entra por cima e depende das datas. Pagando no mesmo mês do vencimento, não há juros: o total é o valor mais a multa.</p>
+    <table>
+      <thead><tr><th>Dias de atraso</th><th>Multa</th><th>Multa em R$</th><th>1% do mês do pagamento</th><th>Mínimo estimado (mês posterior)</th></tr></thead>
+      <tbody>
+        {linhas.map((l) => <tr><td>{l.dias}</td><td>{l.pct}</td><td>{l.multa}</td><td>{l.umPorCento}</td><td>{l.total}</td></tr>)}
+      </tbody>
+    </table>
+    <p>A multa cresce 0,33% a cada dia e para de crescer no teto de 20%, que chega no 61º dia. Depois disso, só os juros continuam aumentando.</p>
+
+    <h2>Como a conta é feita</h2>
+    <ul>
+      <li><strong>Dias de atraso:</strong> contados a partir do primeiro dia depois do vencimento até o dia do pagamento. Quem paga até o vencimento não tem multa nem juros.</li>
+      <li><strong>Multa:</strong> 0,33% por dia sobre o valor do DAS, limitada a 20% (Lei 9.430/1996, art. 61).</li>
+      <li><strong>Juros:</strong> Selic acumulada mensalmente, do primeiro dia do mês seguinte ao vencimento até o mês anterior ao pagamento, e 1% no mês do pagamento (art. 61, § 3º, c/c art. 5º, § 3º). Pagando no mesmo mês do vencimento, não há mês de juros: só a multa. A base de aplicação ao Simples é o art. 35 da LC 123/2006.</li>
+      <li><strong>Prazo e dia útil:</strong> a calculadora usa as datas que você digita, sem ajustar nada. O valor oficial é o do PGMEI.</li>
+    </ul>
+
+    <h2>Como emitir a guia atualizada no PGMEI</h2>
+    <ol>
+      <li>Acesse o portal do Simples Nacional, no site da Receita Federal, e abra o PGMEI (Programa Gerador do DAS do MEI). Pelo celular, o App MEI também emite.</li>
+      <li>Entre com sua conta gov.br ou informe o CNPJ, conforme as opções que o portal mostrar.</li>
+      <li>Escolha a opção de emitir guia de pagamento (DAS) e selecione o ano.</li>
+      <li>Marque a competência atrasada. O sistema calcula multa e juros até a data de pagamento que você escolher.</li>
+      <li>Confira o valor, gere a guia e pague pelo código Pix, código de barras ou outra forma que o PGMEI oferecer.</li>
+    </ol>
+    <p>Para o passo a passo completo, formas de pagamento e parcelamento, leia o guia <a href="/mei/como-pagar-das-mei/">como pagar o DAS do MEI</a>.</p>
+  </div>
+
+  <div class="mt-6">
+    <Dica tipo="alerta" titulo="Golpe da guia de DAS falsa">
+      Emita o DAS somente no portal oficial do Simples Nacional (PGMEI) ou no App MEI, e confira o endereço antes de digitar qualquer dado. Desconfie de boletos ou links de DAS enviados por WhatsApp, SMS ou e-mail, mesmo com seu CNPJ e nome corretos. Não pague guia recebida por mensagem.
+    </Dica>
+  </div>
+
+  <section class="mt-10">
+    <h2 class="mb-4 text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200">
+      {faq.map((f) => (
+        <details class="group p-4">
+          <summary class="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-slate-900">
+            <span>{f.pergunta}</span><span class="mt-0.5 text-xl leading-5 text-marca transition group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-2 text-slate-700">{f.resposta}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="mt-8 rounded-2xl border border-slate-200 p-4">
+    <h2 class="mb-2 text-lg font-bold text-slate-900">Fontes oficiais consultadas</h2>
+    <ul class="list-disc space-y-1 pl-5 text-[15px]">
+      {fontes.map((f) => <li><a href={f.url} rel="nofollow noopener" target="_blank" class="text-marca hover:underline">{f.nome}</a></li>)}
+    </ul>
+    <p class="mt-3 text-sm text-slate-600">Conferido em 03/12/2026.</p>
+  </section>
+
+  <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
+    Regras e valores mudam. Antes de pagar, confira o valor no PGMEI. O {SITE.name} não emite guias nem recebe pagamentos.
+  </p>
+</Base>
+
+<script>
+  import { calcular, parseReais, parsePercentual, formatarReais, formatarPercentual } from '../../lib/das.js';
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
+  const valor = $('valor'), venc = $('venc'), pag = $('pag'), selic = $('selic');
+
+  function erro(msg: string) { $('erro').textContent = msg; $('erro').hidden = false; $('resultado').hidden = true; }
+
+  function atualizar() {
+    $('erro').hidden = true;
+    if (!valor.value.trim() || !venc.value || !pag.value) { $('resultado').hidden = true; return; }
+    const v = parseReais(valor.value);
+    if (v === null || v === 0) return erro('Digite um valor maior que zero, como 80,00.');
+    let s: number | null = null;
+    if (selic.value.trim()) {
+      s = parsePercentual(selic.value);
+      if (s === null) return erro('Digite a Selic acumulada como 1,07 (até 2 casas decimais) ou deixe vazio.');
+    }
+    const r = calcular({ valor: v, vencimento: venc.value, pagamento: pag.value, selicCentesimos: s });
+    $('r-dias').textContent = String(r.dias);
+    $('r-multa').textContent = formatarReais(r.multa);
+    $('r-pct').textContent = r.atrasado ? `${formatarPercentual(r.multaPercentual)} do valor` : '';
+    $('r-juros').textContent = formatarReais(r.juros);
+    const minimo = r.atrasado && !r.jurosCompletos;
+    $('t-juros').textContent = minimo ? 'Juros (só o 1% do mês do pagamento)' : 'Juros';
+    $('t-total').textContent = minimo ? 'Total mínimo estimado' : 'Total estimado';
+    $('r-total').textContent = formatarReais(r.total);
+    $('r-aviso').textContent = !r.atrasado
+      ? 'Pagamento até o vencimento: sem multa e sem juros.'
+      : r.mesmoMes
+        ? 'Pagamento no mesmo mês do vencimento: só a multa. Os juros começam no primeiro dia do mês seguinte ao vencimento (Lei 9.430/1996, art. 61, § 3º).'
+      : r.jurosCompletos
+        ? 'Juros calculados com a Selic informada, mais 1% do mês do pagamento.'
+        : 'Juros: Selic acumulada + 1% no mês do pagamento. O valor exato sai no PGMEI. Aqui está só o 1% do mês do pagamento, então o total real tende a ser maior.';
+    $('resultado').hidden = false;
+  }
+  [valor, venc, pag, selic].forEach((el) => el.addEventListener('input', atualizar));
+  $('calc').addEventListener('submit', (e) => e.preventDefault());
+</script>
