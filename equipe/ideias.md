@@ -4,6 +4,10 @@ Cada função deposita pelo menos 1 ideia por dia. O CEO tria todo dia e marca: 
 
 Formato: `- AAAA-MM-DD | função | ideia | problema que resolve | esforço (baixo/médio/alto) | como medir | status do CEO`
 
+- 2026-12-03 | TI | Rota GET /api/saude (sem login) que confere se o binding DB responde | validar o D1 logo depois que o Flávio criar o banco | baixo | 200 com DB criado, 503 sem | [pendente do CEO]
+- 2026-12-03 | UX/UI | Tela de marcar como pago com quem recebe e o valor em destaque, confirmação em um toque | clique errado e dúvida sobre quem confirma | baixo | nenhum "desmarcar pago" no teste fechado | [pendente do CEO]
+- 2026-12-03 | Qualidade | Teste de contrato que varre functions/api/** e falha se alguma rota não passar por responder/usuarioDe | rota nova sem login ou com erro vazando | baixo | suíte falha numa rota sem login | [pendente do CEO]
+- 2026-12-03 | Checador | Script que avisa antes do build se páginas de publicidade citam audiência, "depoimento" ou "garantido" | prova social falsa por descuido | baixo | 0 avisos no build | [pendente do CEO]
 - 2026-12-03 | TI | Adaptador D1 real com teste de contrato: rodar a mesma suíte do servico.js contra o node:sqlite e contra o D1 local do wrangler | hoje a camada de serviço só foi testada no SQLite da máquina | médio | suíte verde nos dois bancos | [pendente do CEO]
 - 2026-12-03 | UX/UI | No convite, mostrar o nome do grupo e quem convidou antes do botão "Entrar" | evita entrar no grupo errado por link repassado | baixo | convites recusados depois de entrar | [pendente do CEO]
 - 2026-12-03 | Qualidade | Script que lista os textos citando R$ 81.000 ou "único empregado" para revisar na virada de 2027 e de 2028 (LC 238/2026) | evita guia desatualizado quando a lei muda o MEI | baixo | lista zerada em 01/01/2027 e 01/01/2028 | [pendente do CEO]

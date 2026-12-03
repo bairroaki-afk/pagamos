@@ -2,3 +2,14 @@
 name = "pagamos"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
+
+# --- Banco D1 (app v1) ---
+# ATENÇÃO: o banco REAL ainda não existe. Quem cria é o Flávio, no painel da Cloudflare (ver equipe/app/modelo-de-dados.md).
+# Quando existir, descomente o bloco abaixo e troque o database_id pelo id mostrado no painel.
+# Para testes locais (`wrangler pages dev`) o binding DB usa um banco local em .wrangler/, sem tocar a conta.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "pagamos-v1"
+# database_id = "COLE-AQUI-O-ID-DO-D1"
+#
+# Login de desenvolvimento: NUNCA aqui. Só em .dev.vars local (DEV_LOGIN=1), que está no .gitignore.

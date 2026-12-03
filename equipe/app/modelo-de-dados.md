@@ -94,3 +94,21 @@ Erros: `ServicoError` com `codigo` em `invalido`, `nao_encontrado`, `sem_permiss
 - Quem chama apaga as fotos do R2 **depois** que o banco confirmou. Se o apagamento no R2 falhar, repetir com a lista; a chave já saiu do banco.
 - Testes: `tests/app-servico.test.mjs` (SQLite em memória com `node:sqlite`, aplicando a migração 0001 de verdade).
 - Pendente: rotas (Pages Functions) que chamam estas funções; adaptador D1 real é só passar o binding do D1, que já tem esta interface.
+
+## Rotas da API
+Rodada de 03/12/2026 (PG). Cloudflare Pages Functions em `functions/api/`, JSON, sobre `app/lib/servico.js`. O binding D1 se chama `DB` (declarado só como comentário em `wrangler.toml`: o banco real é criado pelo Flávio). Utilitários em `app/lib/http.js` e leituras em `app/lib/leitura.js`.
+| Método e rota | Faz |
+|---|---|
+| `GET /api/grupos` | Meus grupos. |
+| `POST /api/grupos` `{nome}` | Cria grupo (201). |
+| `GET /api/grupos/:id` | Membros, despesas e pagamentos; quem não é membro ativo recebe 404. |
+| `POST /api/grupos/:id/convites` | Cria convite de uso único (201), token de 22 caracteres. |
+| `POST /api/convites/:codigo` | Entra no grupo. |
+| `POST /api/despesas` `{grupoId, descricao, valorCentavos, participantes, pesos?, pagoPor?}` | Lança despesa (201). Valor sempre em centavos inteiros. Foto de cupom fica para quando o R2 existir. |
+| `DELETE /api/despesas/:id` | Apaga despesa (lógico). |
+| `POST` / `DELETE /api/pagamentos/:id/pago` | Marca como pago / volta para pendente (só quem recebe; exceção do dono para Ex-membro). |
+| `DELETE /api/conta` | Anonimiza a conta de quem chama. |
+Status: 400 dado inválido, 401 sem login, 403 sem permissão, 404 não encontrado (inclui convite inválido ou vencido), 500 erro inesperado sem detalhes.
+- **Login:** o login real (Google) ainda não existe, então em produção `functions/api/_middleware.js` responde 401 em toda rota. O login de desenvolvimento só liga com `DEV_LOGIN=1` em `.dev.vars` (local, no `.gitignore`): envie o cabeçalho `x-dev-user: ana` (ou cookie `dev_user`) e o usuário de teste é criado. Nunca definir `DEV_LOGIN` no painel da Cloudflare.
+- **Teste local:** `tests/app-rotas.test.mjs` chama middleware e handlers direto, com SQLite em memória. `wrangler` não está instalado no projeto; não foi feito teste com `wrangler pages dev` (exigiria instalar o pacote).
+- **Pendente:** envio de foto ao R2 e remoção das fotos devolvidas por `apagarDespesa`/`apagarConta`; rota de login Google; telas.

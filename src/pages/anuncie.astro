@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE, AUTOR } from '../config';
+---
+<Base title="Anuncie no Pagamos" description="Anuncie seu escritório de contabilidade no Pagamos: contador parceiro nos guias de MEI e destaque de parceiro nas calculadoras. Valores sob consulta.">
+  <div class="prose prose-slate max-w-none prose-a:text-marca">
+    <h1>Anuncie no Pagamos</h1>
+    <p>
+      O {SITE.name} publica guias práticos para pagar contas, impostos e taxas sem erro e sem golpe, escritos por
+      {AUTOR.nome}. Aceitamos anúncio de contadores e escritórios de contabilidade que atendem MEI e pequenos
+      negócios.
+    </p>
+
+    <h2>Formatos</h2>
+    <ul>
+      <li>
+        <strong>Contador parceiro no fim dos guias de MEI.</strong> Bloco com o nome, uma descrição curta e o link
+        do seu escritório, sempre marcado como "Parceiro".
+      </li>
+      <li>
+        <strong>Destaque de parceiro nas calculadoras.</strong> Formato em preparação: um espaço ao lado do
+        resultado das calculadoras (por exemplo, a do DAS em atraso), que também será marcado como "Parceiro".
+      </li>
+    </ul>
+    <p>Valores: sob consulta.</p>
+
+    <h2>O que não aceitamos</h2>
+    <ul>
+      <li>Despachante ou serviço que se ofereça para pagar ou resolver débito no lugar do leitor.</li>
+      <li>"Limpa nome" e promessas de tirar o nome de cadastro de inadimplentes.</li>
+      <li>Empresas de parcelamento, empréstimo ou crédito.</li>
+      <li>Qualquer anúncio que peça CPF, Renavam, senha ou dado bancário do leitor dentro do Pagamos.</li>
+    </ul>
+
+    <h2>Regras editoriais</h2>
+    <ul>
+      <li>Parceiro não muda o conteúdo dos guias nem das calculadoras: o texto continua baseado em fonte oficial.</li>
+      <li>Tudo o que é pago aparece marcado como "Parceiro" ou "Publicidade", com link <code>rel="sponsored"</code>.</li>
+      <li>O Pagamos não recebe nem movimenta dinheiro de leitores.</li>
+      <li>Reservamo-nos o direito de recusar anúncios.</li>
+    </ul>
+    <p>Veja a íntegra na <a href="/politica-editorial/">política editorial</a>.</p>
+
+    <h2>Audiência</h2>
+    <p>O site é novo, no ar desde dezembro de 2026. Dados de audiência são enviados sob pedido.</p>
+
+    <h2>Como pedir uma proposta</h2>
+    <p>
+      Use a página de <a href="/contato/">contato</a> e escreva com o assunto "Parceria ou publicidade", informando o
+      nome do escritório, a cidade de atuação e o formato de interesse.
+    </p>
+  </div>
+</Base>

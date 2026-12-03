@@ -42,6 +42,7 @@ async function usuarioAtivo(db, usuarioId) {
 
 /** Carrega o grupo no formato de permissoes.js. Devolve null se não existir. */
 async function carregarGrupo(db, grupoId) {
+  if (typeof grupoId !== 'string' || grupoId === '') return null; // undefined/objeto no bind do D1 viraria erro 500
   const g = await db.prepare('SELECT id FROM grupos WHERE id = ?').bind(grupoId).first();
   if (!g) return null;
   const { results } = await db
