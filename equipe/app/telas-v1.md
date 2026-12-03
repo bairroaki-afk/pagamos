@@ -161,18 +161,21 @@ Convidado (sem cadastro): link do convite ─► 4b Entrada ─► 5 Grupo (vê 
 | Foto do cupom (opcional)       |
 | [ Tirar foto ] [ Da galeria ]  |
 | Só quem está neste grupo vê a  |
-| foto. Ela é apagada em 12      |
-| meses.                         |
+| foto. Ela fica guardada por 12 |
+| meses e você pode apagá-la     |
+| quando quiser.                 |
 | [ ] Concordo em enviar esta    |
 |     foto ao grupo              |
 |                                |
 |        [ Continuar ]           |
 +--------------------------------+
 ```
+- **Texto de consentimento (fixo, ao lado da caixa):** "Só quem está neste grupo vê a foto. Ela fica guardada por 12 meses e você pode apagá-la quando quiser. Concordo em enviar esta foto ao grupo." Sem outro dado pedido: a foto sobe sozinha (POST `/api/grupos/:id/fotos`) e a tela guarda só a chave devolvida.
 - **Consentimento:** a caixa é obrigatória apenas quando há foto, desmarcada por padrão, com o texto acima. Sem marcar, o botão de enviar a foto fica desativado, mas a despesa pode ser lançada sem foto.
 - A foto não pode mostrar dados de terceiros por obrigação do usuário; a tela avisa: "Evite fotografar CPF ou cartão. Cubra antes de tirar a foto."
 - **Vazio:** sem foto, a despesa segue normalmente.
 - **Erro:** valor vazio ou zero: "Digite o valor." Valor inválido: "Use o formato 180,00." Foto grande demais ou formato não aceito: "Essa foto não pôde ser enviada. Tente outra ou lance sem foto." Sem rede: "Sem conexão. A despesa não foi lançada."
+- **Erro de envio da foto** (arquivo acima de 5 MB, formato que não seja JPEG, PNG ou WEBP, sem rede ou serviço de fotos indisponível): mensagem em cima do campo da foto, em vermelho com ícone (não só cor): "Não foi possível enviar a foto. Tente de novo, escolha outra ou lance a despesa sem foto." Botões "Tentar de novo" e "Lançar sem foto", ambos com área de toque de 44 px. Os dados já digitados ficam na tela; a despesa nunca é bloqueada pela foto.
 
 ## Tela 7: Divisão (igual ou por valor)
 **Objetivo:** dizer quanto cada pessoa deve da despesa; a soma sempre fecha ao centavo.

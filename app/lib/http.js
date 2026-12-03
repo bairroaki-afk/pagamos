@@ -1,7 +1,7 @@
 // Utilitários HTTP das rotas da API do Pagamos (Pages Functions). Sem dependência de Cloudflare: testável em Node.
 import { ServicoError } from './servico.js';
 
-const STATUS = { invalido: 400, sem_permissao: 403, nao_encontrado: 404, convite_invalido: 404 };
+const STATUS = { invalido: 400, sem_permissao: 403, nao_encontrado: 404, convite_invalido: 404, grande: 413 };
 
 export function json(corpo, status = 200) {
   return new Response(JSON.stringify(corpo), {

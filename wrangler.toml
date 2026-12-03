@@ -13,3 +13,10 @@ compatibility_date = "2026-11-01"
 # database_id = "COLE-AQUI-O-ID-DO-D1"
 #
 # Login de desenvolvimento: NUNCA aqui. Só em .dev.vars local (DEV_LOGIN=1), que está no .gitignore.
+
+# --- Bucket R2 de fotos de cupom (app v1) ---
+# ATENÇÃO: o bucket REAL ainda não existe. Criar o bucket é do Flávio (painel > R2; deixar PRIVADO, sem acesso público).
+# Sem este binding, as rotas de foto respondem 503. Quando o bucket existir, descomente:
+# [[r2_buckets]]
+# binding = "FOTOS"
+# bucket_name = "pagamos-fotos"
