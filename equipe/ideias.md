@@ -4,6 +4,9 @@ Cada função deposita pelo menos 1 ideia por dia. O CEO tria todo dia e marca: 
 
 Formato: `- AAAA-MM-DD | função | ideia | problema que resolve | esforço (baixo/médio/alto) | como medir | status do CEO`
 
+- 2026-12-03 10h | TI | Teste que passa por todos os códigos de ServicoError e confere o status HTTP do mapa | rota nova com código fora do mapa responderia 400 | baixo | teste falha se faltar código no mapa | [pendente do CEO]
+- 2026-12-03 10h | UX/UI | Mostrar o bloco de anúncio "meio" só depois do primeiro cálculo, com espaço reservado para não causar CLS | o bloco aparece antes de a pessoa ver o resultado | médio | uso do botão Calcular e receita por mil visualizações, antes e depois | [pendente do CEO]
+- 2026-12-03 10h | Qualidade | Teste no dist/ que reprova anúncio antes do h1 ou a menos de 2 blocos de um alerta de golpe | regra de publicidade hoje só é conferida à mão | baixo | teste rodando no npm test | [pendente do CEO]
 - 2026-12-03 | TI | Rota GET /api/saude (sem login) que confere se o binding DB responde | validar o D1 logo depois que o Flávio criar o banco | baixo | 200 com DB criado, 503 sem | [pendente do CEO]
 - 2026-12-03 | UX/UI | Tela de marcar como pago com quem recebe e o valor em destaque, confirmação em um toque | clique errado e dúvida sobre quem confirma | baixo | nenhum "desmarcar pago" no teste fechado | [pendente do CEO]
 - 2026-12-03 | Qualidade | Teste de contrato que varre functions/api/** e falha se alguma rota não passar por responder/usuarioDe | rota nova sem login ou com erro vazando | baixo | suíte falha numa rota sem login | [pendente do CEO]

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
   criarGrupo, criarConvite, entrarPorConvite, lancarDespesa, marcarPago, apagarDespesa, apagarConta, ServicoError,
@@ -9,7 +9,8 @@ import {
 // Adaptador mínimo com a forma do D1 (prepare().bind().run()/all()/first(), batch() em transação) sobre node:sqlite.
 function criarBanco() {
   const raw = new DatabaseSync(':memory:');
-  raw.exec(readFileSync(new URL('../app/db/migrations/0001_v1.sql', import.meta.url), 'utf8'));
+  const pasta = new URL('../app/db/migrations/', import.meta.url);
+  for (const arq of readdirSync(pasta).filter((a) => a.endsWith('.sql')).sort()) raw.exec(readFileSync(new URL(arq, pasta), 'utf8'));
   const stmt = (sql, params = []) => ({
     bind: (...p) => stmt(sql, p),
     run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...params).changes) } }),
@@ -204,4 +205,37 @@ test('foto: a chave precisa estar no prefixo do próprio grupo (não anexa foto 
   }
   await lancarDespesa(db, { ...base, fotoChave: 'fotos/g1/ok.jpg' });
   assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas').n, 1);
+});
+
+test('foto de uso único: a segunda despesa com a mesma chave é recusada (conflito) e nada é gravado', async () => {
+  const { db, grupoId } = await cenario();
+  const base = { usuarioId: 'ana', grupoId, descricao: 'F', valorCentavos: 1000, participantes: ['ana', 'bia'], gerarId: ids, fotoChave: 'fotos/g1/uma.jpg' };
+  await lancarDespesa(db, base);
+  await assert.rejects(lancarDespesa(db, { ...base, usuarioId: 'bia' }), falha('conflito'));
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas').n, 1);
+  // sem foto não conflita
+  await lancarDespesa(db, { ...base, fotoChave: null });
+  await lancarDespesa(db, { ...base, fotoChave: null });
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas').n, 3);
+});
+
+test('foto de uso único: o índice único do banco barra a mesma chave mesmo sem passar pelo serviço', async () => {
+  const { db, grupoId } = await cenario();
+  const base = { usuarioId: 'ana', grupoId, descricao: 'F', valorCentavos: 1000, participantes: ['ana', 'bia'], gerarId: ids, fotoChave: 'fotos/g1/corrida.jpg' };
+  await lancarDespesa(db, base);
+  assert.throws(
+    () => db.raw.prepare("INSERT INTO despesas (id, grupo_id, pago_por, descricao, valor_centavos, foto_chave, criado_em) VALUES ('x', ?, 'ana', 'd', 100, 'fotos/g1/corrida.jpg', ?)").run(grupoId, T0),
+    /UNIQUE/,
+  );
+});
+
+test('foto de uso único: depois de apagar a despesa a chave pode voltar a ser usada (decisão: o objeto já saiu do R2)', async () => {
+  const { db, grupoId } = await cenario();
+  const base = { usuarioId: 'ana', grupoId, descricao: 'F', valorCentavos: 1000, participantes: ['ana', 'bia'], gerarId: ids, fotoChave: 'fotos/g1/volta.jpg' };
+  const d = await lancarDespesa(db, base);
+  const r = await apagarDespesa(db, { usuarioId: 'ana', grupoId, despesaId: d.despesaId });
+  assert.deepEqual(r.fotosParaRemover, ['fotos/g1/volta.jpg']);
+  // aceito: a chave fica livre; na prática o upload gera chave nova (aleatória) a cada foto, então não há reuso real
+  await lancarDespesa(db, base);
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas WHERE foto_chave IS NOT NULL').n, 1);
 });

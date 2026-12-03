@@ -1,11 +1,22 @@
 # Vendas: blocos de anúncio e links nas calculadoras
 
-Responsável: Vendedor. Data: 02/12/2026. Sem promessa de receita: nenhum valor de ganho é estimado aqui.
+Responsável: Vendedor. Data: 02/12/2026 (atualizado em 03/12/2026). Sem promessa de receita: nenhum valor de ganho é estimado aqui.
 
-## Estado atual (verificado no repositório)
-- O componente `src/components/Anuncio.astro` aceita três posições: `topo`, `meio` e `fim`.
-- Em `src/config.ts`, o `adsenseClient` está preenchido, mas os três `adsenseSlots` estão vazios. Enquanto os slots não forem criados no painel do AdSense, nenhum bloco aparece no site.
-- As calculadoras ainda não existem no código (não há `src/pages/calculadoras/`). Esta é uma proposta de posição para quando forem criadas.
+## Estado atual (03/12/2026)
+- O componente `src/components/Anuncio.astro` aceita três posições: `topo`, `meio` e `fim`, e traz o rótulo "Publicidade". Só aparece com slot configurado.
+- Em `src/config.ts`, o `adsenseClient` está preenchido, mas os três `adsenseSlots` estão vazios. Enquanto os slots não forem criados no painel do AdSense, nenhum bloco aparece no site (comportamento correto).
+- As 5 calculadoras existem em `src/pages/calculadoras/` e já têm os blocos aplicados (topo não usado em nenhuma):
+
+| Calculadora | Meio | Fim |
+|---|---|---|
+| racha-conta | logo depois do cartão da calculadora (resultado fica dentro dele), antes do FAQ | depois do FAQ, antes da nota final (não há texto de apoio longo nessa página) |
+| desconto-multa | depois do cartão da calculadora, antes do texto de apoio | depois do FAQ, antes de "Fontes oficiais". Longe do alerta de golpe do boleto, que fica no fim do texto de apoio |
+| das-atrasado | depois do cartão da calculadora, antes do texto de apoio | depois do FAQ, antes de "Fontes oficiais". Longe do alerta de golpe da guia de DAS |
+| ipva-a-vista-ou-parcelado | depois do cartão da calculadora, antes do texto de apoio | depois do FAQ, antes de "Fontes oficiais". Longe do alerta de golpe do boleto de IPVA |
+| amigo-secreto | depois do cartão do sorteio (fora da lista de mensagens por pessoa e dos botões) | entre "Como funciona o sorteio" e o FAQ |
+
+- Nenhum bloco fica entre campo e botão nem encostado em alerta: o "fim" das páginas com alerta vem depois do FAQ, com conteúdo neutro entre os dois.
+- Pendência de medição: com slots vazios não há como medir nada ainda.
 
 ## Posição dos blocos
 

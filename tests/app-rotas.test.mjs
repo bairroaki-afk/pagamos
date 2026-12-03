@@ -13,7 +13,7 @@ import { onRequestDelete as apagarConta } from '../functions/api/conta.js';
 // Mesmo adaptador D1 sobre node:sqlite usado em app-servico.test.mjs
 function criarBanco() {
   const raw = new DatabaseSync(':memory:');
-  raw.exec(readFileSync(new URL('../app/db/migrations/0001_v1.sql', import.meta.url), 'utf8'));
+  for (const m of ['0001_v1.sql', '0002_foto_unica.sql']) raw.exec(readFileSync(new URL('../app/db/migrations/' + m, import.meta.url), 'utf8'));
   const stmt = (sql, params = []) => ({
     bind: (...p) => stmt(sql, p),
     run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...params).changes) } }),
@@ -244,4 +244,14 @@ test('erro inesperado vira 500 genérico, sem mensagem interna', async () => {
   } finally {
     console.error = silencio;
   }
+});
+
+test('foto já anexada a outra despesa: 409 com mensagem simples (sem SQL) e nada gravado', async () => {
+  const { db, grupoId } = await cenario();
+  const corpo = { grupoId, descricao: 'F', valorCentavos: 1000, participantes: ['ana', 'bia'], fotoChave: `fotos/${grupoId}/abc.jpg` };
+  assert.equal((await chamar(postDespesa, { db, usuario: 'ana', corpo })).status, 201);
+  const r = await chamar(postDespesa, { db, usuario: 'bia', corpo });
+  assert.equal(r.status, 409);
+  assert.doesNotMatch(JSON.stringify(r.corpo), /UNIQUE|SQLITE|foto_chave|despesas\./i);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM despesas').get().n, 1);
 });

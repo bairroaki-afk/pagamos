@@ -15,7 +15,7 @@ import {
 import { gerarDivisoes, gerarPagamentos, RachaError } from './divisao.js';
 
 export class ServicoError extends Error {
-  /** @param {'invalido'|'nao_encontrado'|'sem_permissao'|'convite_invalido'} codigo */
+  /** @param {'invalido'|'nao_encontrado'|'sem_permissao'|'convite_invalido'|'conflito'} codigo */
   constructor(codigo, message) {
     super(message);
     this.name = 'ServicoError';
@@ -152,6 +152,12 @@ export async function lancarDespesa(db, p) {
     throw e;
   }
   const pagamentos = gerarPagamentos({ pagoPor, divisoes });
+  // foto de uso único: a mesma chave em duas despesas faria apagar uma remover do R2 a foto da outra
+  // (a chave de uma despesa apagada vira NULL e já foi removida do R2, então não conta como "em uso")
+  if (typeof fotoChave === 'string') {
+    const emUso = await db.prepare('SELECT 1 AS ok FROM despesas WHERE foto_chave = ?').bind(fotoChave).first();
+    if (emUso) throw new ServicoError('conflito', 'Esta foto já está anexada a outra despesa.');
+  }
   const id = gerarId();
   const stmts = [
     db
@@ -172,7 +178,14 @@ export async function lancarDespesa(db, p) {
         .bind(gerarId(), grupoId, id, pg.de, pg.para, pg.valorCentavos),
     ),
   ];
-  await db.batch(stmts);
+  try {
+    await db.batch(stmts);
+  } catch (e) {
+    // corrida: duas requisições com a mesma chave passaram na checagem; o índice único (0002) barra a segunda
+    if (typeof fotoChave === 'string' && /UNIQUE/i.test(String(e?.message)) && /foto_chave/.test(String(e?.message)))
+      throw new ServicoError('conflito', 'Esta foto já está anexada a outra despesa.');
+    throw e;
+  }
   return { despesaId: id, divisoes, pagamentos };
 }
 
