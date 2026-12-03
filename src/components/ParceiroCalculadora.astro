@@ -4,7 +4,7 @@
 // Sempre com o selo "Parceiro" e rel="sponsored nofollow noopener". Sem formulário nem coleta de dados do leitor.
 // O build FALHA se algum item tiver categoria vedada (validarParceiros). Item: { nome, descricao, url, ativo, ate }
 import dados from '../data/parceiros-calculadora.json';
-import { itensAtivos } from '../lib/parceiros-calculadora.js';
+import { comUtm, itensAtivos } from '../lib/parceiros-calculadora.js';
 
 interface Props { calculadora: string }
 const { calculadora } = Astro.props;
@@ -20,7 +20,7 @@ const itens = itensAtivos(dados, calculadora) as { nome: string; descricao?: str
       {itens.map((p) => (
         <li>
           <a
-            href={p.url}
+            href={comUtm(p.url, calculadora)}
             target="_blank"
             rel="sponsored nofollow noopener"
             class="block min-h-12 rounded-xl border border-slate-200 p-3 text-[15.5px] text-slate-800 hover:bg-slate-50"

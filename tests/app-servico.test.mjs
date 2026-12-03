@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  criarGrupo, criarConvite, entrarPorConvite, lancarDespesa, marcarPago, apagarDespesa, apagarConta, ServicoError,
+  criarGrupo, criarConvite, entrarPorConvite, verConvite, lancarDespesa, marcarPago, apagarDespesa, apagarConta, ServicoError,
 } from '../app/lib/servico.js';
 
 // Adaptador mínimo com a forma do D1 (prepare().bind().run()/all()/first(), batch() em transação) sobre node:sqlite.
@@ -238,4 +238,31 @@ test('foto de uso único: depois de apagar a despesa a chave pode voltar a ser u
   // aceito: a chave fica livre; na prática o upload gera chave nova (aleatória) a cada foto, então não há reuso real
   await lancarDespesa(db, base);
   assert.equal(conta(db, 'SELECT COUNT(*) n FROM despesas WHERE foto_chave IS NOT NULL').n, 1);
+});
+
+test('verConvite: mostra grupo e primeiro nome de quem convidou, sem consumir o convite', async () => {
+  const db = criarBanco();
+  usuario(db, 'ana', 'Ana Souza', 'ana@ex.com');
+  usuario(db, 'bia');
+  const { grupoId } = await criarGrupo(db, { usuarioId: 'ana', nome: 'Churrasco', agora: T0 });
+  const tk = 'v'.repeat(22) + '1';
+  await criarConvite(db, { usuarioId: 'ana', grupoId, token: tk, agora: T0 });
+  const v = await verConvite(db, { usuarioId: 'bia', token: tk, agora: '2026-12-03T11:00:00Z' });
+  assert.deepEqual(v, { grupoNome: 'Churrasco', convidadoPor: 'Ana', jaMembro: false });
+  assert.equal(JSON.stringify(v).includes('ana@ex.com'), false);
+  assert.equal(conta(db, 'SELECT usado_em FROM convites WHERE token = ?', tk).usado_em, null);
+  assert.equal((await verConvite(db, { usuarioId: 'ana', token: tk, agora: '2026-12-03T11:00:00Z' })).jaMembro, true);
+});
+
+test('verConvite: inexistente, vencido e já usado = convite_invalido; usuário desconhecido = sem_permissao', async () => {
+  const db = criarBanco();
+  ['ana', 'bia', 'caio'].forEach((u) => usuario(db, u));
+  const { grupoId } = await criarGrupo(db, { usuarioId: 'ana', nome: 'G', agora: T0 });
+  const tk = 'w'.repeat(22) + '1';
+  await criarConvite(db, { usuarioId: 'ana', grupoId, token: tk, agora: T0, validadeMs: 3600_000 });
+  await assert.rejects(verConvite(db, { usuarioId: 'bia', token: 'nao-existe', agora: T0 }), falha('convite_invalido'));
+  await assert.rejects(verConvite(db, { usuarioId: 'bia', token: tk, agora: '2026-12-04T00:00:00Z' }), falha('convite_invalido'));
+  await entrarPorConvite(db, { usuarioId: 'bia', token: tk, agora: '2026-12-03T10:30:00Z' });
+  await assert.rejects(verConvite(db, { usuarioId: 'caio', token: tk, agora: '2026-12-03T10:40:00Z' }), falha('convite_invalido'));
+  await assert.rejects(verConvite(db, { usuarioId: 'fantasma', token: tk, agora: T0 }), falha('sem_permissao'));
 });

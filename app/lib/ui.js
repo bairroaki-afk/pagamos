@@ -170,3 +170,13 @@ export function montarDespesa({ grupoId, descricao, valorTexto, pagoPor, partici
   if (fotoChave) corpo.fotoChave = fotoChave;
   return { ok: true, corpo };
 }
+
+/** Código de convite como vem na URL: 22 a 64 caracteres base64url. Evita chamar a API com lixo. */
+export const codigoConviteValido = (c) => typeof c === 'string' && /^[A-Za-z0-9_-]{22,64}$/.test(c);
+
+/** Link do convite: <origem>/app/convite/?c=<token>. */
+export const linkConvite = (origem, token) => `${String(origem).replace(/\/+$/, '')}/app/convite/?c=${encodeURIComponent(token)}`;
+
+/** Link wa.me com texto pronto e SEM número: a pessoa escolhe o contato no próprio WhatsApp. */
+export const linkWhatsApp = (nomeGrupo, link) =>
+  'https://wa.me/?text=' + encodeURIComponent(`Entre no grupo "${nomeGrupo}" para dividirmos as contas no Pagamos: ${link}`);

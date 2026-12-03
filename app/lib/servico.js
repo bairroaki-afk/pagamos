@@ -88,6 +88,26 @@ export async function criarConvite(db, { usuarioId, grupoId, token, validadeMs =
 }
 
 /**
+ * Prévia do convite, para a tela mostrar o grupo e quem convidou ANTES de entrar. Não consome o convite.
+ * Devolve só o mínimo: nome do grupo, primeiro nome de quem convidou (sem e-mail nem id) e se a pessoa já é do grupo.
+ */
+export async function verConvite(db, { usuarioId, token, agora = agoraIso() }) {
+  await usuarioAtivo(db, usuarioId);
+  const c = await db
+    .prepare(
+      `SELECT c.grupo_id AS grupoId, c.expira_em AS expiraEm, c.usado_em AS usadoEm, g.nome AS grupoNome, u.nome AS convidadoPor
+       FROM convites c JOIN grupos g ON g.id = c.grupo_id LEFT JOIN usuarios u ON u.id = c.criado_por
+       WHERE c.token = ?`,
+    )
+    .bind(typeof token === 'string' ? token : '')
+    .first();
+  if (!c || !convidoValido(c, agora)) throw new ServicoError('convite_invalido', 'Convite inválido ou vencido.');
+  const grupo = await exigirGrupo(db, c.grupoId);
+  const nome = String(c.convidadoPor ?? '').trim().split(/\s+/)[0] || null;
+  return { grupoNome: c.grupoNome, convidadoPor: nome, jaMembro: ehMembroAtivo(grupo, usuarioId) };
+}
+
+/**
  * Entra no grupo pelo convite. O uso do convite e a entrada acontecem na mesma transação,
  * e o UPDATE só vale se `usado_em IS NULL`: dois cliques simultâneos não usam o mesmo link.
  */

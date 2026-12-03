@@ -11,7 +11,7 @@ import Base from '../../layouts/Base.astro';
   <script>
     import {
       chamarApi, mostrarEstado, el, agruparDividas, fraseDivida, detalheDespesa, formatarCentavos, rotuloPessoas,
-      saldoDoUsuario, frasesDoSaldo,
+      saldoDoUsuario, frasesDoSaldo, linkConvite, linkWhatsApp, CLASSE_BOTAO_2,
     } from '../../../app/lib/ui.js';
 
     const tela = document.getElementById('tela')!;
@@ -19,6 +19,35 @@ import Base from '../../layouts/Base.astro';
     const barra = document.getElementById('barra')!;
     const id = new URLSearchParams(location.search).get('id');
     const H2 = 'text-[14px] font-bold uppercase tracking-wide text-slate-600';
+
+    // Convidar: gera um link de uso único (7 dias) pela API; só então mostra Copiar e WhatsApp.
+    function blocoConvite(nomeGrupo: string) {
+      const area = el('div', { classe: 'mt-8' });
+      const msg = el('p', { classe: 'mt-2 min-h-[1.5rem] text-[15px] font-medium text-slate-700', attrs: { role: 'status' } });
+      const botao = el('button', { texto: 'Convidar', classe: CLASSE_BOTAO_2, attrs: { type: 'button' } }) as HTMLButtonElement;
+      botao.addEventListener('click', async () => {
+        botao.disabled = true;
+        msg.textContent = '';
+        const r = await chamarApi('/api/grupos/' + encodeURIComponent(id!) + '/convites', { method: 'POST' });
+        botao.disabled = false;
+        if (r.estado !== 'ok' || !r.dados?.token) { msg.textContent = 'Não foi possível gerar o convite agora. Tente de novo.'; return; }
+        const link = linkConvite(location.origin, r.dados.token);
+        const copiar = el('button', { texto: 'Copiar link', classe: CLASSE_BOTAO_2 + ' mt-3', attrs: { type: 'button' } });
+        copiar.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(link); msg.textContent = 'Link copiado.'; } catch { msg.textContent = 'Não deu para copiar. Selecione o link acima e copie.'; }
+        });
+        const zap = el('a', { texto: 'Enviar no WhatsApp', classe: CLASSE_BOTAO_2 + ' mt-3', attrs: { href: linkWhatsApp(nomeGrupo, link), target: '_blank', rel: 'noopener noreferrer' } });
+        area.replaceChildren(
+          botao,
+          el('p', { texto: 'Link de uso único, vale por 7 dias. Quem abrir precisa entrar no Pagamos.', classe: 'mt-3 text-[15px] text-slate-600' }),
+          el('p', { texto: link, classe: 'mt-2 break-all rounded-xl bg-slate-100 px-3 py-2 text-[14px] text-slate-800' }),
+          copiar, zap, msg,
+        );
+        botao.textContent = 'Gerar outro link';
+      });
+      area.append(botao, msg);
+      return area;
+    }
 
     async function carregar() {
       if (!id) return mostrarEstado(tela, 'nao_membro');
@@ -72,6 +101,7 @@ import Base from '../../layouts/Base.astro';
         ]));
         tela.append(ul);
       }
+      tela.append(blocoConvite(dados.nome));
       tela.append(el('p', { texto: 'O Pagamos não recebe nem movimenta dinheiro: o Pix vai direto de pessoa para pessoa.', classe: 'mt-8 text-[14px] text-slate-600' }));
     }
     carregar();

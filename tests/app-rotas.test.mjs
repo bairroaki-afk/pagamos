@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { onRequest as middleware } from '../functions/api/_middleware.js';
 import { onRequestPost as postGrupo, onRequestGet as getGrupos } from '../functions/api/grupos/index.js';
 import { onRequestPost as postConvite } from '../functions/api/grupos/[id]/convites.js';
-import { onRequestPost as entrar } from '../functions/api/convites/[codigo].js';
+import { onRequestPost as entrar, onRequestGet as verConviteRota } from '../functions/api/convites/[codigo].js';
 import { onRequestPost as postDespesa } from '../functions/api/despesas/index.js';
 import { onRequestPost as marcarPago } from '../functions/api/pagamentos/[id]/pago.js';
 import { onRequestDelete as apagarConta } from '../functions/api/conta.js';
@@ -265,4 +265,17 @@ test('GET /api/eu: sem login 401; logado devolve só { id, nome }', async () => 
   assert.equal(r.status, 200);
   assert.deepEqual(r.corpo, { id: 'ana', nome: 'ana' });
   assert.deepEqual(Object.keys(r.corpo).sort(), ['id', 'nome'], 'nenhum campo a mais (e-mail etc.)');
+});
+
+test('GET /api/convites/:codigo: 401 sem login, prévia com login, 404 para código inválido e não consome o convite', async () => {
+  const db = criarBanco();
+  const { corpo: g } = await chamar(postGrupo, { db, usuario: 'ana', corpo: { nome: 'Casa' } });
+  const c = await chamar(postConvite, { db, usuario: 'ana', params: { id: g.grupoId } });
+  assert.equal((await chamar(verConviteRota, { db, env: {}, metodo: 'GET', params: { codigo: c.corpo.token } })).status, 401);
+  const v = await chamar(verConviteRota, { db, usuario: 'bia', metodo: 'GET', params: { codigo: c.corpo.token } });
+  assert.equal(v.status, 200);
+  assert.deepEqual(v.corpo, { grupoNome: 'Casa', convidadoPor: 'ana', jaMembro: false });
+  assert.equal((await chamar(verConviteRota, { db, usuario: 'bia', metodo: 'GET', params: { codigo: 'invalido' } })).status, 404);
+  assert.equal((await chamar(entrar, { db, usuario: 'bia', params: { codigo: c.corpo.token } })).status, 200);
+  assert.equal((await chamar(verConviteRota, { db, usuario: 'caio', metodo: 'GET', params: { codigo: c.corpo.token } })).status, 404);
 });

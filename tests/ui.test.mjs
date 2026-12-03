@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatarCentavos, escaparHtml, estadoDaResposta, dataCurta, validarNomeGrupo, agruparDividas, fraseDivida,
-  detalheDespesa, rotuloPessoas, chamarApi, reaisParaCentavos, saldoDoUsuario, frasesDoSaldo, montarDespesa,
+  detalheDespesa, rotuloPessoas, chamarApi, reaisParaCentavos, saldoDoUsuario, frasesDoSaldo, montarDespesa, codigoConviteValido, linkConvite, linkWhatsApp,
 } from '../app/lib/ui.js';
 
 test('formatarCentavos usa vírgula, milhar e R$', () => {
@@ -105,4 +105,16 @@ test('montarDespesa: monta o corpo do POST e valida os campos', () => {
   assert.equal(montarDespesa({ ...base, valorTexto: 'abc' }).ok, false);
   assert.equal(montarDespesa({ ...base, pagoPor: '' }).ok, false);
   assert.equal(montarDespesa({ ...base, participantes: [] }).ok, false);
+});
+
+test('convite: valida código, monta o link e o wa.me sem número', () => {
+  const tk = 'a'.repeat(22);
+  assert.equal(codigoConviteValido(tk), true);
+  for (const ruim of [null, '', 'curto', 'a'.repeat(22) + '!', 'a'.repeat(65)]) assert.equal(codigoConviteValido(ruim), false);
+  assert.equal(linkConvite('https://pagamos.com.br/', tk), `https://pagamos.com.br/app/convite/?c=${tk}`);
+  const w = linkWhatsApp('Churrasco & Cia', linkConvite('https://pagamos.com.br', tk));
+  assert.ok(w.startsWith('https://wa.me/?text='));
+  assert.ok(!/wa\.me\/\d/.test(w));
+  const texto = decodeURIComponent(w.split('text=')[1]);
+  assert.ok(texto.includes('Churrasco & Cia') && texto.includes(`/app/convite/?c=${tk}`));
 });

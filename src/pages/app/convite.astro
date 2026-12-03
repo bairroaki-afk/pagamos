@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Convite" description="Convite para entrar em um grupo do Pagamos." app>
+  <a href="/app/" class="inline-flex min-h-[44px] items-center text-[16px] text-marca">&larr; Meus grupos</a>
+  <h1 class="font-titulo text-2xl font-extrabold text-marca-escura">Convite para um grupo</h1>
+  <div id="tela" class="mt-5" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <script>
+    import {
+      chamarApi, mostrarEstado, el, codigoConviteValido, CLASSE_BOTAO, CLASSE_BOTAO_2,
+    } from '../../../app/lib/ui.js';
+
+    const tela = document.getElementById('tela')!;
+    const codigo = new URLSearchParams(location.search).get('c');
+
+    function conviteInvalido() {
+      tela.replaceChildren(
+        el('p', { texto: 'Este convite não vale mais: ele pode ter vencido (7 dias), já ter sido usado ou o link está incompleto.', classe: 'text-[17px] leading-relaxed' }),
+        el('p', { texto: 'Peça a quem te convidou para gerar um link novo no grupo.', classe: 'mt-2 text-[17px] text-slate-700' }),
+        el('a', { texto: 'Ir para meus grupos', classe: CLASSE_BOTAO_2 + ' mt-4', attrs: { href: '/app/' } }),
+      );
+    }
+
+    async function carregar() {
+      if (!codigoConviteValido(codigo)) return conviteInvalido();
+      tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
+      const { estado, dados } = await chamarApi('/api/convites/' + encodeURIComponent(codigo!));
+      if (estado === 'teste_fechado') return mostrarEstado(tela, estado);
+      if (estado === 'nao_membro') return conviteInvalido();
+      if (estado !== 'ok' || !dados?.grupoNome) return mostrarEstado(tela, 'erro', carregar);
+
+      const quem = dados.convidadoPor ? dados.convidadoPor + ' convidou você para o grupo' : 'Você foi convidado para o grupo';
+      const aviso = el('p', { classe: 'mt-3 min-h-[1.5rem] text-[15px] font-medium text-red-700', attrs: { role: 'alert' } });
+      const botao = el('button', {
+        texto: dados.jaMembro ? 'Abrir o grupo' : 'Entrar no grupo',
+        classe: CLASSE_BOTAO + ' mt-4',
+        attrs: { type: 'button' },
+      }) as HTMLButtonElement;
+      botao.addEventListener('click', async () => {
+        botao.disabled = true;
+        aviso.textContent = '';
+        const r = await chamarApi('/api/convites/' + encodeURIComponent(codigo!), { method: 'POST' });
+        if (r.estado === 'ok' && r.dados?.grupoId) { location.href = '/app/grupo/?id=' + encodeURIComponent(r.dados.grupoId); return; }
+        if (r.estado === 'teste_fechado') return mostrarEstado(tela, r.estado);
+        if (r.estado === 'nao_membro') return conviteInvalido();
+        botao.disabled = false;
+        aviso.textContent = 'Não foi possível entrar agora. Tente de novo.';
+      });
+      tela.replaceChildren(
+        el('p', { texto: quem, classe: 'text-[17px] text-slate-700' }),
+        el('p', { texto: dados.grupoNome, classe: 'mt-1 font-titulo text-2xl font-extrabold text-slate-900' }),
+        el('p', { texto: 'Ao entrar, você vê as despesas do grupo e quem deve a quem. O Pagamos não recebe nem movimenta dinheiro.', classe: 'mt-3 text-[15px] text-slate-600' }),
+        botao,
+        aviso,
+      );
+    }
+    carregar();
+  </script>
+</Base>

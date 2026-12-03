@@ -4,14 +4,11 @@
 // Sempre com o selo "Parceiro" e rel="sponsored noopener". Não há formulário nem coleta de dados do leitor:
 // o leitor só clica no link do parceiro. Item: { nome, descricao, url, ativo, ate }
 import lista from '../data/parceiros-contador.json';
+import { comUtm, itensContador } from '../lib/parceiros-calculadora.js';
 
-interface Item { nome: string; descricao?: string; url: string; ativo: boolean; ate: string }
-
-const hoje = new Date().toISOString().slice(0, 10);
-const https = (u: string) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
-const itens = (lista as Item[]).filter(
-  (p) => p.ativo === true && https(p.url) && /^\d{4}-\d{2}-\d{2}$/.test(p.ate ?? '') && p.ate >= hoje && !!p.nome,
-);
+// Mesma lista de categorias vedadas das calculadoras (itensContador falha o build se houver item vedado).
+// Links levam utm_source=pagamos&utm_medium=parceiro&utm_campaign=contador (comUtm).
+const itens = itensContador(lista) as { nome: string; descricao?: string; url: string }[];
 ---
 {itens.length > 0 && (
   <section class="not-prose my-8 rounded-2xl border border-slate-200 bg-white p-4" aria-label="Contador parceiro">
@@ -23,7 +20,7 @@ const itens = (lista as Item[]).filter(
       {itens.map((p) => (
         <li>
           <a
-            href={p.url}
+            href={comUtm(p.url, 'contador')}
             target="_blank"
             rel="sponsored noopener"
             class="block min-h-12 rounded-xl border border-slate-200 p-3 text-[15.5px] text-slate-800 hover:bg-slate-50"
