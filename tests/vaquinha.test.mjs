@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dividirVaquinha, montarMensagem, parseValor, RachaError } from '../src/lib/vaquinha.js';
+import { dividirVaquinha, montarMensagem, parseValor, saldoFixos, RachaError } from '../src/lib/vaquinha.js';
 
 const nomes = (n) => Array.from({ length: n }, (_, i) => ({ nome: `P${i + 1}` }));
 const soma = (r) => r.partes.reduce((a, p) => a + p.centavos, 0);
@@ -134,4 +134,37 @@ test('página: erro de campo diz qual campo, e valor fixo zero não aparece como
   assert.ok(s.includes('valorDoCampo(f, `Já deu'));
   assert.match(s, /'não paga'/);
   for (const v of ['txt', 'extraTxt', 'f']) assert.ok(!s.includes(`parseValor(${v})`), `parseValor(${v}) direto`);
+});
+
+test('saldoFixos: todos com valor fixo e soma abaixo do total mostra "Falta combinar" em centavos exatos', () => {
+  const s = saldoFixos({ presenteCentavos: 10000, pessoas: [{ fixoCentavos: 3333 }, { fixoCentavos: 3333 }, { fixoCentavos: 3333 }] });
+  assert.deepEqual([s.tipo, s.centavos], ['falta', 1]);
+  assert.equal(s.texto, 'Falta combinar: R$ 0,01');
+});
+
+test('saldoFixos: soma acima do total mostra "Sobram" e inclui embrulho/frete', () => {
+  const s = saldoFixos({ presenteCentavos: 9000, extraCentavos: 1000, pessoas: [{ fixoCentavos: 6000 }, { fixoCentavos: 4050 }] });
+  assert.deepEqual([s.tipo, s.centavos], ['sobra', 50]);
+  assert.equal(s.texto, 'Sobram: R$ 0,50');
+});
+
+test('saldoFixos: soma que fecha não tem diferença; alguém sem valor fixo ou dado inválido devolve null', () => {
+  assert.deepEqual(saldoFixos({ presenteCentavos: 10000, pessoas: [{ fixoCentavos: 6000 }, { fixoCentavos: 4000 }] }), { tipo: 'fecha', centavos: 0, texto: '' });
+  assert.equal(saldoFixos({ presenteCentavos: 10000, pessoas: [{ fixoCentavos: 6000 }, { fixoCentavos: null }] }), null);
+  assert.equal(saldoFixos({ presenteCentavos: 10000, pessoas: [{ fixoCentavos: 6000 }, {}] }), null);
+  assert.equal(saldoFixos({ presenteCentavos: 0, pessoas: [{ fixoCentavos: 1 }] }), null);
+  assert.equal(saldoFixos({ presenteCentavos: 10000, pessoas: [] }), null);
+});
+
+test('saldoFixos: caso real do erro — dividirVaquinha recusa e o saldo explica a diferença', () => {
+  const entrada = { presenteCentavos: 10000, pessoas: [{ nome: 'Ana', fixoCentavos: 5000 }, { nome: 'Bia', fixoCentavos: 4000 }] };
+  assert.throws(() => dividirVaquinha(entrada), /faltam R\$ 10,00/);
+  assert.equal(saldoFixos(entrada).texto, 'Falta combinar: R$ 10,00');
+});
+
+test('página: a linha de saldo existe, não substitui o erro e só aparece com todos fixos', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync(new URL('../src/pages/calculadoras/vaquinha-presente.astro', import.meta.url), 'utf8');
+  assert.match(s, /id="saldo"/);
+  assert.match(s, /mostrarErro\(e\.message\);\s*\/\/[^\n]*\n\s*const saldo = entrada && saldoFixos\(entrada\)/);
 });

@@ -119,7 +119,7 @@ const jsonLd = [
 
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
-    import { parseValor, formatarReais, dividirIgual, dividirPorItens, montarResumo, RachaError } from '../../lib/racha.js';
+    import { parseValorCampo, formatarReais, dividirIgual, dividirPorItens, montarResumo, RachaError } from '../../lib/racha.js';
 
     const $ = (id) => document.getElementById(id);
     const MAX_PESSOAS = 30;
@@ -301,15 +301,16 @@ const jsonLd = [
         if (estado.modo === 'igual') {
           const txt = $('total').value.trim();
           if (!txt) return limparResultado('Digite o total da conta para ver quanto cada pessoa paga.');
-          const total = parseValor(txt);
+          const total = parseValorCampo(txt, 'Total da conta');
           const excluidos = [...estado.fora].filter((i) => i < estado.n);
           mostrarResultado(dividirIgual({ totalCentavos: total, pessoas, taxaPercent, excluidos }), taxaPercent);
         } else {
           const usados = estado.itens.filter((x) => x.valor.trim() !== '');
           if (usados.length === 0) return limparResultado('Digite o valor de um item e marque quem consumiu.');
+          const nomeItem = (x) => x.nome.trim() || `${estado.itens.indexOf(x) + 1}`;
           const itens = usados.map((x, k) => ({
             nome: x.nome.trim() || `${estado.itens.indexOf(x) + 1}`,
-            valorCentavos: parseValor(x.valor),
+            valorCentavos: parseValorCampo(x.valor, `Valor do item ${nomeItem(x)}`),
             consumidores: [...x.cons].filter((i) => i < estado.n),
           }));
           mostrarResultado(dividirPorItens({ pessoas, itens, taxaPercent }), taxaPercent);

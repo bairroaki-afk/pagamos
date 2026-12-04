@@ -82,3 +82,24 @@ export function montarMensagem({ titulo = 'Vaquinha do presente', resultado, pix
   linhas.push('Calculado em pagamos.com.br/calculadoras/vaquinha-presente/');
   return linhas.join('\n');
 }
+
+/**
+ * Quando TODAS as pessoas têm valor fixo, diz quanto falta (ou sobra) para a soma fechar o total, em centavos exatos.
+ * Devolve null se alguém não tem valor fixo (o resto é dividido, então não há diferença) ou se os dados não servem.
+ * @returns {{tipo:'falta'|'sobra'|'fecha', centavos:number, texto:string}|null}
+ */
+export function saldoFixos({ presenteCentavos, extraCentavos = 0, pessoas }) {
+  if (!Number.isInteger(presenteCentavos) || presenteCentavos <= 0) return null;
+  if (!Number.isInteger(extraCentavos) || extraCentavos < 0) return null;
+  if (!Array.isArray(pessoas) || pessoas.length < 1) return null;
+  let soma = 0;
+  for (const p of pessoas) {
+    const f = p?.fixoCentavos;
+    if (f === undefined || f === null || !Number.isInteger(f) || f < 0) return null;
+    soma += f;
+  }
+  const dif = presenteCentavos + extraCentavos - soma;
+  if (dif > 0) return { tipo: 'falta', centavos: dif, texto: `Falta combinar: ${formatarReais(dif)}` };
+  if (dif < 0) return { tipo: 'sobra', centavos: -dif, texto: `Sobram: ${formatarReais(-dif)}` };
+  return { tipo: 'fecha', centavos: 0, texto: '' };
+}

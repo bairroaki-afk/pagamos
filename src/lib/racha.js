@@ -188,3 +188,13 @@ export function montarResumo({ titulo = 'Conta dividida', resultado, taxaPercent
   linhas.push('Calculado em pagamos.com.br/calculadoras/racha-conta/');
   return linhas.join('\n');
 }
+
+/** parseValor que cita o campo no erro ("Total da conta: Digite um valor."), para a tela dizer qual campo corrigir. */
+export function parseValorCampo(texto, campo) {
+  try {
+    return parseValor(texto);
+  } catch (e) {
+    if (e instanceof RachaError) throw new RachaError(`${campo}: ${e.message}`);
+    throw e;
+  }
+}

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CALCULADORAS } from '../src/lib/parceiros-calculadora.js'; // fonte única da lista de calculadoras
 
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 // Calculadoras com botão de ação: id do botão principal. As demais calculam ao digitar (sem botão).
@@ -12,6 +13,8 @@ const PRINCIPAIS = [
   { calc: 'racha-conta', id: 'copiar' },
   { calc: 'vaquinha-presente', id: 'copiar' },
 ];
+// Calculadoras sem botão principal (calculam ao digitar). Toda calculadora nova entra em PRINCIPAIS ou aqui.
+const SEM_BOTAO = ['das-atrasado', 'desconto-multa', 'ipva-a-vista-ou-parcelado'];
 const REQUISITOS = [
   [/min-h-\[48px\]|min-h-12(?:\s|$)|(?:^|\s)h-12(?:\s|$)/, 'altura mínima de 48 px (min-h-[48px])'],
   [/(?:^|\s)w-full(?:\s|$)/, 'largura total (w-full)'],
@@ -25,6 +28,10 @@ function botao(html, id) {
 function conferir(classes, rotulo) {
   for (const [re, msg] of REQUISITOS) assert.match(classes, re, `${rotulo}: falta ${msg}`);
 }
+
+test('toda calculadora está em PRINCIPAIS ou SEM_BOTAO', () => {
+  assert.deepEqual([...PRINCIPAIS.map((p) => p.calc), ...SEM_BOTAO].sort(), [...CALCULADORAS].sort());
+});
 
 test('sintético: botão sem as classes reprova', () => {
   assert.throws(() => conferir('min-h-[44px] rounded-xl', 'x'));
