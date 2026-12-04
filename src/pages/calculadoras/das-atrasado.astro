@@ -155,7 +155,7 @@ const jsonLd = [
     <div class="divide-y divide-slate-200 rounded-2xl border border-slate-200">
       {faq.map((f) => (
         <details class="group p-4">
-          <summary class="flex cursor-pointer list-none items-start justify-between gap-3 font-semibold text-slate-900">
+          <summary class="flex min-h-[48px] cursor-pointer list-none items-start justify-between gap-3 font-semibold text-slate-900">
             <span>{f.pergunta}</span><span class="mt-0.5 text-xl leading-5 text-marca transition group-open:rotate-45" aria-hidden="true">+</span>
           </summary>
           <p class="mt-2 text-slate-700">{f.resposta}</p>

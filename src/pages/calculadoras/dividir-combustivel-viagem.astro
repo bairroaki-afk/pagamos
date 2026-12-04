@@ -54,7 +54,12 @@ const jsonLd = [
   <p class="mt-1 text-sm text-slate-600">Por {AUTOR.nome}</p>
 
   <section id="combustivel" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora para dividir o combustível da viagem">
-    <label for="distancia" class="block text-[15px] font-semibold text-slate-800">Distância da viagem (km)</label>
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <button type="button" id="exemplo" class="min-h-[48px] rounded-xl border border-marca bg-white px-4 text-[15px] font-semibold text-marca hover:bg-marca-clara focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">Usar números de exemplo</button>
+      <p id="aviso-exemplo" class="text-sm text-slate-700">Números só de exemplo: troque pelos da sua viagem. Não são preço de combustível nem de pedágio de hoje.</p>
+    </div>
+
+    <label for="distancia" class="mt-4 block text-[15px] font-semibold text-slate-800">Distância da viagem (km)</label>
     <input id="distancia" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 320" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
     <label class="mt-2 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-slate-800">
       <input id="idavolta" type="checkbox" class="h-6 w-6 rounded border-slate-400" />
@@ -259,6 +264,15 @@ const jsonLd = [
       desenharPessoas();
       calcular();
     }
+
+    // Só preenche com números redondos e calcula; nada é salvo e nada muda sem o toque.
+    $('exemplo').addEventListener('click', () => {
+      $('distancia').value = '200';
+      $('consumo').value = '10';
+      $('preco').value = '6,00';
+      $('extras').value = '';
+      calcular();
+    });
 
     $('menos').addEventListener('click', () => mudarPessoas(-1));
     $('mais').addEventListener('click', () => mudarPessoas(1));

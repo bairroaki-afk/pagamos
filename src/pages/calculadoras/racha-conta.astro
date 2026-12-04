@@ -47,8 +47,8 @@ const jsonLd = [
 
   <section id="racha" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora racha-conta">
     <div role="tablist" aria-label="Modo de divisão" class="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1">
-      <button type="button" role="tab" id="aba-igual" aria-selected="true" aria-controls="painel-igual" class="min-h-[44px] rounded-lg px-3 text-[15px] font-semibold aria-selected:bg-white aria-selected:text-marca-escura aria-selected:shadow-sm text-slate-700">Dividir igual</button>
-      <button type="button" role="tab" id="aba-itens" aria-selected="false" aria-controls="painel-itens" class="min-h-[44px] rounded-lg px-3 text-[15px] font-semibold aria-selected:bg-white aria-selected:text-marca-escura aria-selected:shadow-sm text-slate-700">Por item</button>
+      <button type="button" role="tab" id="aba-igual" aria-selected="true" aria-controls="painel-igual" class="min-h-[48px] rounded-lg px-3 text-[15px] font-semibold aria-selected:bg-white aria-selected:text-marca-escura aria-selected:shadow-sm text-slate-700">Dividir igual</button>
+      <button type="button" role="tab" id="aba-itens" aria-selected="false" aria-controls="painel-itens" class="min-h-[48px] rounded-lg px-3 text-[15px] font-semibold aria-selected:bg-white aria-selected:text-marca-escura aria-selected:shadow-sm text-slate-700">Por item</button>
     </div>
 
     <div id="painel-igual" role="tabpanel" aria-labelledby="aba-igual" class="mt-4">
@@ -60,7 +60,7 @@ const jsonLd = [
       <p class="text-[15px] font-semibold text-slate-800">Itens da conta</p>
       <p class="text-sm text-slate-600">Digite o valor de cada item e toque em quem consumiu.</p>
       <ul id="lista-itens" class="mt-2 grid gap-3"></ul>
-      <button type="button" id="add-item" class="mt-3 min-h-[44px] w-full rounded-xl border border-marca bg-white px-4 text-[15px] font-semibold text-marca hover:bg-marca-clara">+ Adicionar item</button>
+      <button type="button" id="add-item" class="mt-3 min-h-[48px] w-full rounded-xl border border-marca bg-white px-4 text-[15px] font-semibold text-marca hover:bg-marca-clara">+ Adicionar item</button>
     </div>
 
     <div class="mt-4">
@@ -73,7 +73,7 @@ const jsonLd = [
     </div>
 
     <details class="mt-4 rounded-xl border border-slate-200 bg-white">
-      <summary id="resumo-opcoes" class="flex min-h-[44px] cursor-pointer items-center px-3 text-[15px] font-semibold text-slate-800">Nomes, taxa de serviço e quem não paga (opcional)</summary>
+      <summary id="resumo-opcoes" class="flex min-h-[48px] cursor-pointer items-center px-3 text-[15px] font-semibold text-slate-800">Nomes, taxa de serviço e quem não paga (opcional)</summary>
       <div class="border-t border-slate-200 p-3">
         <label for="taxa" class="block text-[15px] font-semibold text-slate-800">Taxa de serviço (%)</label>
         <input id="taxa" type="text" inputmode="decimal" autocomplete="off" placeholder="0" class="mt-1 h-12 w-28 rounded-xl border border-slate-300 bg-white px-3 text-lg" />
@@ -109,7 +109,7 @@ const jsonLd = [
     <div class="mt-3 grid gap-2">
       {faq.map((f) => (
         <details class="rounded-xl border border-slate-200 bg-white">
-          <summary class="flex min-h-[44px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
+          <summary class="flex min-h-[48px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
           <p class="px-4 pb-4 text-slate-700">{f.a}</p>
         </details>
       ))}
@@ -165,7 +165,7 @@ const jsonLd = [
         inp.placeholder = `Pessoa ${i + 1}`;
         inp.value = estado.nomes[i] || '';
         inp.setAttribute('aria-label', `Nome da pessoa ${i + 1}`);
-        inp.className = 'h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3';
+        inp.className = 'h-12 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3';
         inp.addEventListener('input', () => {
           estado.nomes[i] = inp.value;
           desenharChips();
@@ -173,10 +173,10 @@ const jsonLd = [
         });
         li.append(inp);
         const lab = document.createElement('label');
-        lab.className = 'flex min-h-[44px] items-center gap-2 text-sm text-slate-700 igual-only';
+        lab.className = 'flex min-h-[48px] items-center gap-2 text-sm text-slate-700 igual-only';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
-        cb.className = 'h-5 w-5';
+        cb.className = 'h-6 w-6';
         cb.checked = estado.fora.has(i);
         cb.addEventListener('change', () => {
           cb.checked ? estado.fora.add(i) : estado.fora.delete(i);
@@ -214,7 +214,7 @@ const jsonLd = [
           b.type = 'button';
           b.textContent = nomeDe(i);
           b.setAttribute('aria-pressed', String(item.cons.has(i)));
-          b.className = 'min-h-[44px] rounded-full border border-slate-300 bg-white px-4 text-[15px] font-medium text-slate-700 aria-pressed:border-marca aria-pressed:bg-marca aria-pressed:text-white';
+          b.className = 'min-h-[48px] rounded-full border border-slate-300 bg-white px-4 text-[15px] font-medium text-slate-700 aria-pressed:border-marca aria-pressed:bg-marca aria-pressed:text-white';
           b.addEventListener('click', () => {
             item.cons.has(i) ? item.cons.delete(i) : item.cons.add(i);
             b.setAttribute('aria-pressed', String(item.cons.has(i)));
@@ -239,7 +239,7 @@ const jsonLd = [
         nome.placeholder = `Item ${k + 1} (opcional)`;
         nome.value = item.nome;
         nome.setAttribute('aria-label', `Nome do item ${k + 1}`);
-        nome.className = 'h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3';
+        nome.className = 'h-12 min-w-0 flex-1 rounded-lg border border-slate-300 px-3';
         nome.addEventListener('input', () => { item.nome = nome.value; calcular(); });
         const val = document.createElement('input');
         val.type = 'text';
@@ -248,13 +248,13 @@ const jsonLd = [
         val.placeholder = 'R$ 0,00';
         val.value = item.valor;
         val.setAttribute('aria-label', `Valor do item ${k + 1} em reais`);
-        val.className = 'h-11 w-28 rounded-lg border border-slate-300 px-3';
+        val.className = 'h-12 w-28 rounded-lg border border-slate-300 px-3';
         val.addEventListener('input', () => { item.valor = val.value; calcular(); });
         const rm = document.createElement('button');
         rm.type = 'button';
         rm.textContent = '✕';
         rm.setAttribute('aria-label', `Remover item ${k + 1}`);
-        rm.className = 'h-11 w-11 shrink-0 rounded-lg text-slate-600 hover:bg-slate-100';
+        rm.className = 'h-12 w-12 shrink-0 rounded-lg text-slate-600 hover:bg-slate-100';
         rm.addEventListener('click', () => {
           estado.itens = estado.itens.filter((x) => x.id !== item.id);
           if (estado.itens.length === 0) estado.itens.push(novoItem());
