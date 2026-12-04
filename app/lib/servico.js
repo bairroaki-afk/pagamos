@@ -324,6 +324,48 @@ export async function apagarConta(db, { usuarioId, agora = agoraIso() }) {
   return { fotosParaRemover: [...fotos] };
 }
 
+/**
+ * Rotina das fotos de cupom vencidas (Política de Privacidade: no máximo 12 meses). Zera foto_chave das despesas
+ * com foto e criado_em anterior a (agora - meses), no máximo `limite` por chamada, e devolve as chaves zeradas.
+ * Se `bucket` (R2) vier, apaga cada chave dele DEPOIS do banco. Falha do R2 não desfaz nada: a chave já saiu do
+ * banco, então só se conta a falha (console, sem dado pessoal). Valor, divisão e pagamentos não são tocados.
+ * Não há rota pública: quem dispara é um Worker com Cron Trigger (ver equipe/app/modelo-de-dados.md).
+ * @returns {Promise<{zeradas: string[], falhas: number}>}
+ */
+export async function apagarFotosVencidas(db, { agora = agoraIso(), meses = 12, limite = 500, bucket } = {}) {
+  const corte = new Date(Date.parse(agora));
+  if (Number.isNaN(corte.getTime())) throw new ServicoError('invalido', 'Data inválida.');
+  if (!Number.isInteger(meses) || meses < 1) throw new ServicoError('invalido', 'Prazo inválido.');
+  // Meses de calendário sem estouro (31/03 menos 1 mês = 28/02, não 03/03): fixa o dia 1, recua e limita o dia ao fim do mês.
+  const dia = corte.getUTCDate();
+  corte.setUTCDate(1);
+  corte.setUTCMonth(corte.getUTCMonth() - meses);
+  corte.setUTCDate(Math.min(dia, new Date(Date.UTC(corte.getUTCFullYear(), corte.getUTCMonth() + 1, 0)).getUTCDate()));
+  const corteIso = corte.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const lim = Math.max(1, Math.min(Number.isInteger(limite) ? limite : 500, 500));
+  const { results } = await db
+    .prepare('SELECT id, foto_chave AS chave FROM despesas WHERE foto_chave IS NOT NULL AND criado_em < ? ORDER BY criado_em ASC, id ASC LIMIT ?')
+    .bind(corteIso, lim)
+    .all();
+  if (results.length === 0) return { zeradas: [], falhas: 0 };
+  await db.batch(
+    results.map((r) => db.prepare('UPDATE despesas SET foto_chave = NULL WHERE id = ? AND foto_chave = ?').bind(r.id, r.chave)),
+  );
+  const zeradas = results.map((r) => r.chave);
+  let falhas = 0;
+  if (bucket) {
+    for (const chave of zeradas) {
+      try {
+        await bucket.delete(chave);
+      } catch {
+        falhas += 1;
+      }
+    }
+    if (falhas > 0) console.error('fotos vencidas: falhas ao apagar do R2 (chaves já zeradas no banco):', falhas);
+  }
+  return { zeradas, falhas };
+}
+
 /** A chave Pix da PRÓPRIA pessoa (a tela de cadastro mostra o que está salvo). Nunca lê a de outra pessoa. */
 export async function lerChavePix(db, { usuarioId }) {
   await usuarioAtivo(db, usuarioId);
