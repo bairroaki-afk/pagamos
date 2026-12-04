@@ -1,0 +1,422 @@
+---
+import Base from '../../layouts/Base.astro';
+import Anuncio from '../../components/Anuncio.astro';
+import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
+import { AUTOR } from '../../config';
+
+const faq = [
+  {
+    q: 'Como fazer o acerto de contas depois de uma viagem ou de uma ceia?',
+    a: 'Anote cada gasto com o valor, quem pagou e quem participou. A calculadora soma o que cada pessoa pagou, subtrai o que ela devia e mostra o saldo. Quem está no negativo deve, quem está no positivo tem a receber, e a lista de transferências zera tudo com poucos pagamentos.',
+  },
+  {
+    q: 'Posso lançar um gasto que só parte do grupo dividiu?',
+    a: 'Pode. Em cada gasto, desmarque quem não participou. Aquele gasto é dividido só entre os marcados, e quem ficou de fora não deve nada dele. O padrão é todos participarem, e o botão "Marcar todos" volta a esse padrão.',
+  },
+  {
+    q: 'Como a calculadora acerta os centavos?',
+    a: 'Cada gasto é dividido em centavos inteiros. Os centavos que sobram vão um a um para quem tem menos centavos extras acumulados até ali, e em empate para quem aparece primeiro na lista. A soma do que todos devem fecha no total gasto, sem perder nem sobrar centavo.',
+  },
+  {
+    q: 'Por que a lista tem poucas transferências?',
+    a: 'A calculadora faz o maior devedor pagar o maior credor, repetidamente, até todos ficarem em zero. Assim o número de transferências nunca passa de pessoas com saldo menos uma, em vez de cada um pagar a cada um.',
+  },
+  {
+    q: 'O Pagamos recebe o dinheiro ou guarda meus dados?',
+    a: 'Não. O Pagamos não recebe nem movimenta dinheiro: a calculadora só mostra quem deve a quem, e o pagamento é feito entre vocês, por Pix ou como combinarem. O cálculo acontece no seu navegador, nada é enviado a servidor e nada é guardado. Ao fechar ou atualizar a página, nomes e valores somem.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+<Base
+  title="Acerto de contas: quem pagou o quê no rolê"
+  description="Ceia de Natal, viagem, churrasco ou réveillon: veja quanto cada um gastou, quanto devia e quem paga quanto a quem, com poucas transferências."
+  jsonLd={jsonLd}
+>
+  <p class="text-sm text-slate-600"><a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> / Acerto de contas</p>
+  <h1 class="mt-1 text-[28px] font-extrabold leading-tight text-slate-900">Quem pagou o quê: acerto de contas do rolê</h1>
+  <p class="mt-3 text-slate-700">
+    Para acertar as contas depois de uma ceia, viagem ou churrasco em que cada um pagou uma parte, lance os gastos, diga quem pagou e quem participou de cada um.
+    A calculadora mostra quanto cada pessoa gastou, quanto devia e uma lista enxuta de transferências para todo mundo ficar em zero.
+  </p>
+  <p class="mt-1 text-sm text-slate-600">Por {AUTOR.nome}</p>
+
+  <section id="acerto" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora de acerto de contas">
+    <fieldset>
+      <legend class="text-[15px] font-semibold text-slate-800">Quem entrou no rolê?</legend>
+      <p class="text-sm text-slate-600">Os nomes são opcionais. Use só o primeiro nome ou um apelido.</p>
+      <div class="mt-2 flex items-center gap-3">
+        <button type="button" id="menos" aria-label="Menos uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">−</button>
+        <output id="qtd" aria-label="Número de pessoas" class="min-w-[3ch] text-center font-titulo text-2xl font-bold text-slate-900">3</output>
+        <button type="button" id="mais" aria-label="Mais uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">+</button>
+      </div>
+      <ul id="lista-pessoas" class="mt-2 grid gap-2 sm:grid-cols-2"></ul>
+    </fieldset>
+
+    <div class="mt-5">
+      <h2 class="text-[15px] font-semibold text-slate-800">Gastos</h2>
+      <p class="text-sm text-slate-600">Um gasto por bloco: valor, quem pagou e quem participou. O padrão é todos participarem.</p>
+      <ul id="lista-gastos" class="mt-2 grid gap-3"></ul>
+      <button type="button" id="add-gasto" class="mt-3 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-4 text-[15px] font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">Adicionar gasto</button>
+    </div>
+
+    <p id="aviso" role="status" class="mt-3 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-[15px] text-amber-900"></p>
+
+    <div id="erro" aria-live="polite" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
+
+    <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <p id="dica" class="text-[15px] text-slate-600">Digite o valor de pelo menos um gasto para ver quem paga quanto a quem.</p>
+      <div id="saida" hidden>
+        <p class="text-sm text-slate-600">Para acertar</p>
+        <ul id="transferencias" class="mt-1 divide-y divide-slate-100"></ul>
+        <p class="mt-4 text-sm text-slate-600">Quanto cada um gastou e devia</p>
+        <ul id="pessoas-res" class="mt-1 divide-y divide-slate-100"></ul>
+        <p id="totais" class="mt-3 border-t border-slate-200 pt-3 text-[15px] text-slate-700"></p>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-2">
+      <button type="button" id="copiar" disabled class="min-h-[48px] w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-marca focus-visible:ring-offset-2 rounded-xl bg-cta px-4 text-base font-bold text-white hover:bg-cta-escura disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">Copiar para o WhatsApp</button>
+      <p id="copiado" role="status" class="min-h-[1.25rem] text-center text-sm text-cta-escura"></p>
+    </div>
+    <p class="mt-3 text-sm text-slate-700">Ferramenta de cálculo: confira os valores antes de transferir. Nada do que você digita sai do seu celular.</p>
+  </section>
+  <ParceiroCalculadora calculadora="acerto-de-contas" />
+  <Anuncio posicao="meio" aguardarResultado />
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Como a conta é feita</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-6 text-slate-700">
+      <li>Cada gasto é dividido em partes iguais entre quem participou dele.</li>
+      <li>Para cada pessoa, soma o que ela pagou e o que ela devia. A diferença é o saldo: positivo é a receber, negativo é a pagar.</li>
+      <li>O maior devedor paga ao maior credor, o menor dos dois valores. Repete até todos ficarem em zero.</li>
+      <li>Os centavos que não dividem exato são distribuídos um a um, e a soma das transferências é conferida antes de aparecer.</li>
+    </ol>
+    <p class="mt-3 text-slate-700">
+      Exemplo: numa ceia, Ana paga R$ 90,00 de comida e Caio paga R$ 30,00 de bebida, e Ana, Bia e Caio dividem tudo. Cada um devia R$ 40,00. Ana fica com R$ 50,00 a receber, Bia deve R$ 40,00 e Caio deve R$ 10,00. A lista final tem duas transferências: Bia paga R$ 40,00 a Ana e Caio paga R$ 10,00 a Ana.
+    </p>
+    <h3 class="mt-6 font-titulo text-xl font-bold text-slate-900">Dicas para o acerto não virar briga</h3>
+    <ul class="mt-2 list-disc space-y-2 pl-6 text-slate-700">
+      <li>Anote os gastos na hora, com valor e quem pagou. Depois de alguns dias ninguém lembra do que foi o Pix de R$ 47.</li>
+      <li>Combine antes o que entra na divisão (bebida de quem não bebe, por exemplo) e desmarque quem não participou.</li>
+      <li>Guarde os comprovantes das compras grandes e peça o comprovante de quem transferir a parte dele.</li>
+      <li>O acerto é feito entre vocês, por Pix ou como combinarem. Confira o nome do destinatário antes de confirmar qualquer Pix.</li>
+    </ul>
+    <p class="mt-4 text-sm text-slate-600">
+      Em teste fechado, o app do Pagamos permite que o grupo guarde os gastos do rolê. Ainda não há data para abrir ao público.
+    </p>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="mt-3 grid gap-2">
+      {faq.map((f) => (
+        <details class="rounded-xl border border-slate-200 bg-white">
+          <summary class="flex min-h-[48px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
+          <p class="px-4 pb-4 text-slate-700">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+  <Anuncio posicao="fim" />
+  <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quem deve a quem. O pagamento é feito entre vocês, por fora.</p>
+
+  <script>
+    import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
+    import { parseValorCampo, formatarReais, acertarContas, montarMensagem, nomesUnicos, RachaError, MAX_PESSOAS, MAX_GASTOS } from '../../lib/acerto.js';
+
+    const $ = (id) => document.getElementById(id);
+    const estado = { nomes: ['', '', ''], gastos: [] };
+    let textoMensagem = '';
+
+    const nomeDe = (i) => nomesUnicos(estado.nomes)[i];
+    const novoGasto = () => ({ desc: '', valor: '', pagador: 0, part: estado.nomes.map(() => true) });
+
+    function mostrarAviso(msg) {
+      const a = $('aviso');
+      a.textContent = msg || '';
+      a.classList.toggle('hidden', !msg);
+    }
+
+    function mostrarErro(msg) {
+      const e = $('erro');
+      e.textContent = msg || '';
+      e.classList.toggle('hidden', !msg);
+    }
+
+    // O cálculo roda a cada tecla: só marca o campo com erro (aria-invalid), sem mover o foco.
+    function marcarCampo(el) {
+      document.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+      document.querySelectorAll('[aria-describedby="erro"]').forEach((c) => c.removeAttribute('aria-describedby'));
+      if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'erro'); }
+    }
+    const blocoGasto = (g) => $('lista-gastos').children[g];
+
+    function atualizarNomesNaTela() {
+      const nomes = nomesUnicos(estado.nomes);
+      document.querySelectorAll('[data-nome-opcao]').forEach((o) => { o.textContent = nomes[Number(o.getAttribute('data-nome-opcao'))]; });
+      document.querySelectorAll('[data-nome-part]').forEach((s) => { s.textContent = nomes[Number(s.getAttribute('data-nome-part'))]; });
+    }
+
+    function desenharPessoas() {
+      const ul = $('lista-pessoas');
+      ul.textContent = '';
+      estado.nomes.forEach((nome, i) => {
+        const li = document.createElement('li');
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 30;
+        inp.autocomplete = 'off';
+        inp.placeholder = `Pessoa ${i + 1}`;
+        inp.value = nome;
+        inp.setAttribute('aria-label', `Nome da pessoa ${i + 1}`);
+        inp.className = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3';
+        inp.addEventListener('input', () => { estado.nomes[i] = inp.value; atualizarNomesNaTela(); calcular(); });
+        li.append(inp);
+        ul.append(li);
+      });
+      const n = estado.nomes.length;
+      $('qtd').textContent = String(n);
+      $('menos').disabled = n <= 2;
+      $('mais').disabled = n >= MAX_PESSOAS;
+      $('menos').classList.toggle('opacity-40', n <= 2);
+      $('mais').classList.toggle('opacity-40', n >= MAX_PESSOAS);
+    }
+
+    function desenharGastos() {
+      const ul = $('lista-gastos');
+      ul.textContent = '';
+      const nomes = nomesUnicos(estado.nomes);
+      estado.gastos.forEach((g, gi) => {
+        const li = document.createElement('li');
+        li.className = 'rounded-xl border border-slate-200 bg-white p-3';
+        const titulo = document.createElement('p');
+        titulo.className = 'text-[15px] font-semibold text-slate-800';
+        titulo.textContent = `Gasto ${gi + 1}`;
+
+        const desc = document.createElement('input');
+        desc.type = 'text'; desc.maxLength = 40; desc.autocomplete = 'off';
+        desc.placeholder = 'Descrição (opcional), ex.: carne';
+        desc.value = g.desc;
+        desc.setAttribute('aria-label', `Descrição do gasto ${gi + 1}`);
+        desc.className = 'mt-2 h-12 w-full rounded-lg border border-slate-300 bg-white px-3';
+        desc.addEventListener('input', () => { g.desc = desc.value; calcular(); });
+
+        const valor = document.createElement('input');
+        valor.type = 'text'; valor.inputMode = 'decimal'; valor.autocomplete = 'off';
+        valor.placeholder = 'Valor (R$), ex.: 180,50';
+        valor.value = g.valor;
+        valor.setAttribute('data-valor-gasto', '');
+        valor.setAttribute('aria-label', `Valor do gasto ${gi + 1} (R$)`);
+        valor.className = 'mt-2 h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-lg';
+        valor.addEventListener('input', () => { g.valor = valor.value; calcular(); });
+
+        const rotPag = document.createElement('label');
+        rotPag.className = 'mt-2 block text-[15px] text-slate-800';
+        rotPag.textContent = 'Quem pagou';
+        const sel = document.createElement('select');
+        sel.className = 'mt-1 h-12 w-full rounded-lg border border-slate-300 bg-white px-3';
+        nomes.forEach((nm, i) => {
+          const o = document.createElement('option');
+          o.value = String(i);
+          o.textContent = nm;
+          o.setAttribute('data-nome-opcao', String(i));
+          sel.append(o);
+        });
+        sel.value = String(g.pagador);
+        sel.addEventListener('change', () => { g.pagador = Number(sel.value); calcular(); });
+        rotPag.append(sel);
+
+        const fs = document.createElement('fieldset');
+        fs.className = 'mt-2';
+        const lg = document.createElement('legend');
+        lg.className = 'text-[15px] text-slate-800';
+        lg.textContent = 'Quem participou';
+        const todos = document.createElement('button');
+        todos.type = 'button';
+        todos.className = 'mt-1 min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-[15px] font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca';
+        todos.textContent = 'Marcar todos';
+        const caixas = [];
+        todos.addEventListener('click', () => { g.part = g.part.map(() => true); caixas.forEach((c) => { c.checked = true; }); calcular(); });
+        const grade = document.createElement('div');
+        grade.className = 'mt-1 grid gap-1 sm:grid-cols-2';
+        nomes.forEach((nm, i) => {
+          const r = document.createElement('label');
+          r.className = 'flex min-h-[48px] cursor-pointer items-center gap-2 text-[15px] text-slate-800';
+          const c = document.createElement('input');
+          c.type = 'checkbox';
+          c.checked = !!g.part[i];
+          c.className = 'h-6 w-6 shrink-0';
+          c.addEventListener('change', () => { g.part[i] = c.checked; calcular(); });
+          caixas.push(c);
+          const s = document.createElement('span');
+          s.setAttribute('data-nome-part', String(i));
+          s.textContent = nm;
+          r.append(c, s);
+          grade.append(r);
+        });
+        fs.append(lg, todos, grade);
+
+        const rem = document.createElement('button');
+        rem.type = 'button';
+        rem.className = 'mt-2 min-h-[48px] rounded-xl border border-slate-300 bg-white px-3 text-[15px] text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca';
+        rem.textContent = `Remover gasto ${gi + 1}`;
+        rem.hidden = estado.gastos.length <= 1;
+        rem.addEventListener('click', () => { estado.gastos.splice(gi, 1); desenharGastos(); calcular(); });
+
+        li.append(titulo, desc, valor, rotPag, fs, rem);
+        ul.append(li);
+      });
+      $('add-gasto').disabled = estado.gastos.length >= MAX_GASTOS;
+    }
+
+    function mostrarResultado(r) {
+      $('dica').hidden = true;
+      $('saida').hidden = false;
+      const tr = $('transferencias');
+      tr.textContent = '';
+      if (r.transferencias.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'py-2 text-slate-800';
+        li.textContent = 'Ninguém deve nada: as contas já fecharam.';
+        tr.append(li);
+      }
+      r.transferencias.forEach((t) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-baseline justify-between gap-3 py-2';
+        const a = document.createElement('span');
+        a.className = 'min-w-0 text-slate-800';
+        a.textContent = `${t.de} paga para ${t.para}`;
+        const v = document.createElement('span');
+        v.className = 'shrink-0 font-titulo text-lg font-bold text-slate-900';
+        v.textContent = formatarReais(t.centavos);
+        li.append(a, v);
+        tr.append(li);
+      });
+      const ul = $('pessoas-res');
+      ul.textContent = '';
+      r.pessoas.forEach((p) => {
+        const li = document.createElement('li');
+        li.className = 'py-2';
+        const l = document.createElement('div');
+        l.className = 'flex items-baseline justify-between gap-3';
+        const n = document.createElement('span');
+        n.className = 'min-w-0 truncate text-slate-800';
+        n.textContent = p.nome;
+        const v = document.createElement('span');
+        v.className = 'font-titulo text-lg font-bold text-slate-900';
+        v.textContent = formatarReais(p.saldo);
+        l.append(n, v);
+        const d = document.createElement('p');
+        d.className = 'text-sm text-slate-600';
+        d.textContent = `Pagou ${formatarReais(p.pagou)}, devia ${formatarReais(p.devia)} (${p.saldo > 0 ? 'tem a receber' : p.saldo < 0 ? 'deve' : 'quitado'})`;
+        li.append(l, d);
+        ul.append(li);
+      });
+      $('totais').textContent = `Total gasto: ${formatarReais(r.total)} em ${r.gastos.length} ${r.gastos.length === 1 ? 'gasto' : 'gastos'}`;
+      textoMensagem = montarMensagem({ resultado: r });
+      $('copiar').disabled = false;
+      avisarCalculoValido();
+    }
+
+    function limparResultado(dica) {
+      $('saida').hidden = true;
+      $('dica').hidden = false;
+      $('dica').textContent = dica;
+      textoMensagem = '';
+      $('copiar').disabled = true;
+    }
+
+    function calcular() {
+      $('copiado').textContent = '';
+      mostrarErro('');
+      marcarCampo(null);
+      let campoErro = null;
+      try {
+        if (estado.gastos.every((g) => !g.valor.trim())) return limparResultado('Digite o valor de pelo menos um gasto para ver quem paga quanto a quem.');
+        const gastos = [];
+        estado.gastos.forEach((g, gi) => {
+          const campo = blocoGasto(gi)?.querySelector('[data-valor-gasto]') ?? null;
+          campoErro = campo;
+          const txt = g.valor.trim();
+          // gasto sem valor em bloco extra é ignorado; com pelo menos um valor digitado, os demais vazios são erro só se tiverem descrição
+          if (!txt && !g.desc.trim()) return;
+          const centavos = parseValorCampo(txt, `Valor do gasto ${gi + 1}`);
+          const participantes = g.part.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
+          if (participantes.length === 0) {
+            campoErro = blocoGasto(gi)?.querySelector('input[type="checkbox"]') ?? null;
+            throw new RachaError(`Gasto ${gi + 1}: marque pelo menos uma pessoa que participou.`);
+          }
+          gastos.push({ descricao: g.desc, centavos, pagador: g.pagador, participantes });
+        });
+        campoErro = null;
+        mostrarResultado(acertarContas({ pessoas: estado.nomes, gastos }));
+      } catch (e) {
+        if (!(e instanceof RachaError)) throw e;
+        limparResultado('Corrija o campo indicado acima para ver o resultado.');
+        mostrarErro(e.message);
+        marcarCampo(campoErro);
+      }
+    }
+
+    function mudarPessoas(delta) {
+      const n = estado.nomes.length;
+      const novo = Math.min(MAX_PESSOAS, Math.max(2, n + delta));
+      if (novo === n) return;
+      if (novo > n) {
+        estado.nomes.push('');
+        estado.gastos.forEach((g) => g.part.push(true));
+      } else {
+        const saiu = nomeDe(novo);
+        let mexeu = false;
+        estado.gastos.forEach((g) => {
+          if (g.valor.trim() && (g.pagador >= novo || g.part[novo])) mexeu = true;
+          g.part.pop();
+          if (g.pagador >= novo) g.pagador = 0;
+        });
+        estado.nomes.pop();
+        mostrarAviso(mexeu ? `${saiu} saiu da lista, que sempre remove a última pessoa. Os gastos que ela pagou passaram para a primeira pessoa e ela saiu da divisão. Confira os gastos.` : '');
+      }
+      if (novo > n) mostrarAviso('');
+      desenharPessoas();
+      desenharGastos();
+      calcular();
+    }
+
+    $('menos').addEventListener('click', () => mudarPessoas(-1));
+    $('mais').addEventListener('click', () => mudarPessoas(1));
+    $('add-gasto').addEventListener('click', () => { estado.gastos.push(novoGasto()); desenharGastos(); calcular(); });
+
+    $('copiar').addEventListener('click', async () => {
+      if (!textoMensagem) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(textoMensagem);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = textoMensagem;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      $('copiado').textContent = ok ? 'Texto copiado. É só colar no WhatsApp.' : 'Não deu para copiar. Selecione e copie o resultado acima.';
+    });
+
+    estado.gastos.push(novoGasto());
+    desenharPessoas();
+    desenharGastos();
+    calcular();
+  </script>
+</Base>

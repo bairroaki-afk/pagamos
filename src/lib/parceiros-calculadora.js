@@ -1,6 +1,6 @@
 // Regras do "Destaque de parceiro nas calculadoras" (puro, testável em Node).
 // Estrutura do JSON: { "<slug da calculadora>": [ { nome, descricao?, url, ativo, ate } ] }. Lista vazia = nada aparece.
-export const CALCULADORAS = ['amigo-secreto', 'das-atrasado', 'desconto-multa', 'dividir-aluguel', 'ipva-a-vista-ou-parcelado', 'racha-conta', 'vaquinha-presente'];
+export const CALCULADORAS = ['acerto-de-contas', 'amigo-secreto', 'das-atrasado', 'desconto-multa', 'dividir-aluguel', 'ipva-a-vista-ou-parcelado', 'racha-conta', 'vaquinha-presente'];
 
 // Categorias vedadas (ver /anuncie/): despachante, limpa nome, crédito, parcelamento, empréstimo.
 export const VEDADAS = /despachant|limpa[\s-]*nome|limpar[\s-]*(o\s+)?nome|cr[eé]dito|parcelament|empr[eé]stimo|financiament|consignado|negativad|score/i;

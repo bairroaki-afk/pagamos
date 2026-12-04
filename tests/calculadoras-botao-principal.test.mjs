@@ -13,6 +13,7 @@ const PRINCIPAIS = [
   { calc: 'racha-conta', id: 'copiar' },
   { calc: 'vaquinha-presente', id: 'copiar' },
   { calc: 'dividir-aluguel', id: 'copiar' },
+  { calc: 'acerto-de-contas', id: 'copiar' },
 ];
 // Calculadoras sem botão principal (calculam ao digitar). Toda calculadora nova entra em PRINCIPAIS ou aqui.
 const SEM_BOTAO = ['das-atrasado', 'desconto-multa', 'ipva-a-vista-ou-parcelado'];
