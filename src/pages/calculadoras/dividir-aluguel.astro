@@ -165,7 +165,7 @@ const contas = [
 
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
-    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, RachaError } from '../../lib/aluguel.js';
+    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, percentuaisDoImovel, RachaError } from '../../lib/aluguel.js';
 
     const $ = (id) => document.getElementById(id);
     const MAX_MORADORES = 30;
@@ -252,7 +252,9 @@ const contas = [
       $('saida').hidden = false;
       const ul = $('partes');
       ul.textContent = '';
-      r.partes.forEach((p) => {
+      const pcts = r.modo === 'proporcional' && r.partes.length > 1 ? percentuaisDoImovel(r.partes.map((x) => x.imovel)) : null;
+      const de = r.imovelExtra > 0 ? 'do aluguel e condomínio/IPTU' : 'do aluguel';
+      r.partes.forEach((p, i) => {
         const li = document.createElement('li');
         li.className = 'py-2';
         const linha = document.createElement('div');
@@ -270,6 +272,12 @@ const contas = [
           ? `Imóvel ${formatarReais(p.imovel)} + contas ${formatarReais(p.contas)}`
           : `Aluguel e condomínio/IPTU: ${formatarReais(p.imovel)}`;
         li.append(linha, det);
+        if (pcts) {
+          const pc = document.createElement('p');
+          pc.className = 'text-sm text-slate-600';
+          pc.textContent = `${p.nome}: ${pcts[i].texto} ${de}`;
+          li.append(pc);
+        }
         ul.append(li);
       });
       const partes = [`Aluguel ${formatarReais(r.aluguel)}`];

@@ -132,6 +132,25 @@ export function dividirAluguel({ aluguelCentavos, imovelExtraCentavos = 0, conta
   return { aluguel: aluguelCentavos, imovelExtra: imovelExtraCentavos, imovel, contas, total, modo, partes };
 }
 
+/**
+ * Porcentagem do imóvel (aluguel + condomínio/IPTU) que cada pessoa paga, a partir das partes JÁ calculadas em centavos.
+ * Máximo 1 casa decimal, vírgula pt-BR. A soma pode dar 99,9 ou 100,1 por causa do arredondamento.
+ * Com mais de uma pessoa pagando parte, ninguém aparece com 100%; quem paga algo mas arredonda para 0 vira "menos de 0,1%".
+ * @param {number[]} partesCentavos
+ * @returns {{decimos:number, texto:string}[]} decimos = % x 10 (inteiro)
+ */
+export function percentuaisDoImovel(partesCentavos) {
+  const total = partesCentavos.reduce((a, c) => a + c, 0);
+  if (!(total > 0)) return partesCentavos.map(() => ({ decimos: 0, texto: '0%' }));
+  const varias = partesCentavos.filter((c) => c > 0).length > 1;
+  return partesCentavos.map((c) => {
+    let d = Math.round((c * 1000) / total);
+    if (varias && d >= 1000) d = 999;
+    if (varias && c > 0 && d === 0) return { decimos: 0, texto: 'menos de 0,1%' };
+    return { decimos: d, texto: `${Math.floor(d / 10)}${d % 10 ? ',' + (d % 10) : ''}%` };
+  });
+}
+
 const m2 = (c) => `${String(Math.floor(c / 100))}${c % 100 ? ',' + String(c % 100).padStart(2, '0').replace(/0$/, '') : ''} m²`;
 
 /**
@@ -148,13 +167,14 @@ export function montarMensagem({ titulo = 'Aluguel e contas da casa', resultado 
   linhas.push(resultado.modo === 'proporcional' ? 'Aluguel dividido pelo tamanho do quarto; contas divididas igualmente.' : 'Tudo dividido igualmente.');
   linhas.push('');
   linhas.push('Quanto cada um paga:');
-  for (const p of resultado.partes) {
+  const pcts = resultado.modo === 'proporcional' && resultado.partes.length > 1 ? percentuaisDoImovel(resultado.partes.map((x) => x.imovel)) : null;
+  resultado.partes.forEach((p, i) => {
     const det = [];
     if (resultado.modo === 'proporcional' && p.areaCentesimos) det.push(`quarto ${m2(p.areaCentesimos)}${p.suite ? ', suíte' : ''}`);
-    det.push(`imóvel ${formatarReais(p.imovel)}`);
+    det.push(`imóvel ${formatarReais(p.imovel)}${pcts ? `, ${pcts[i].texto} ${resultado.imovelExtra > 0 ? 'do aluguel e condomínio/IPTU' : 'do aluguel'}` : ''}`);
     if (resultado.contas > 0) det.push(`contas ${formatarReais(p.contas)}`);
     linhas.push(`${p.nome}: ${formatarReais(p.centavos)} (${det.join(', ')})`);
-  }
+  });
   linhas.push('');
   linhas.push('Calculado em pagamos.com.br/calculadoras/dividir-aluguel/');
   return linhas.join('\n');
