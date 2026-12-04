@@ -1,0 +1,379 @@
+---
+import Base from '../../layouts/Base.astro';
+import Anuncio from '../../components/Anuncio.astro';
+import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
+import { AUTOR } from '../../config';
+
+const faq = [
+  {
+    q: 'Como dividir o aluguel de uma república pelo tamanho do quarto?',
+    a: 'Escolha "Proporcional ao quarto" e digite os m² do quarto de cada morador. Quem tem o quarto maior paga uma parte maior do aluguel, do condomínio e do IPTU, na mesma proporção dos m². As contas de luz, água, internet e gás continuam divididas igualmente.',
+  },
+  {
+    q: 'Como funciona o peso extra para quarto com banheiro ou suíte?',
+    a: 'Quem usa a calculadora decide o percentual. Se você digitar 10, o quarto marcado como suíte conta como se tivesse 10% a mais de área na divisão do aluguel. Com 0, a suíte não muda nada. O Pagamos não sugere percentual: o valor é combinado entre os moradores. O peso extra só vale no modo proporcional.',
+  },
+  {
+    q: 'Como ficam os centavos que sobram?',
+    a: 'Os centavos que não dividem exato vão um a um para quem tem o maior resto, e em empate para quem aparece primeiro na lista. Nas contas, o centavo extra vai para quem não levou centavo extra no aluguel, para não sobrar sempre para a mesma pessoa. A soma de todos fecha no total, sem perder nem sobrar centavo.',
+  },
+  {
+    q: 'Posso dividir só o aluguel, sem as contas?',
+    a: 'Pode. Deixe os campos de luz, água, internet e gás vazios e o condomínio/IPTU também, se não houver. A calculadora divide apenas o aluguel.',
+  },
+  {
+    q: 'O Pagamos recebe o dinheiro ou guarda meus dados?',
+    a: 'Não. O Pagamos não recebe nem movimenta dinheiro: a calculadora só mostra quanto cada um deve. O cálculo acontece no seu navegador, nada é enviado a servidor e nada é guardado. Ao fechar ou atualizar a página, nomes e valores somem.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+
+const contas = [
+  ['luz', 'Luz'],
+  ['agua', 'Água'],
+  ['internet', 'Internet'],
+  ['gas', 'Gás'],
+];
+---
+<Base
+  title="Dividir aluguel e contas da casa entre moradores"
+  description="Divida aluguel, condomínio e contas da república: igual ou pelo tamanho do quarto, com peso extra de suíte. Centavos certos e texto para o WhatsApp."
+  jsonLd={jsonLd}
+>
+  <p class="text-sm text-slate-600"><a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> / Dividir aluguel</p>
+  <h1 class="mt-1 text-[28px] font-extrabold leading-tight text-slate-900">Dividir aluguel e contas da casa</h1>
+  <p class="mt-3 text-slate-700">
+    Para dividir o aluguel entre os moradores, some aluguel, condomínio e IPTU, e divida pelo número de pessoas ou pelo tamanho de cada quarto. Luz, água, internet e gás entram em partes iguais.
+    A calculadora abaixo mostra quanto cada um paga, acerta os centavos e deixa o texto pronto para o grupo.
+  </p>
+  <p class="mt-1 text-sm text-slate-600">Por {AUTOR.nome}</p>
+
+  <section id="aluguel" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora para dividir aluguel e contas">
+    <label for="valor-aluguel" class="block text-[15px] font-semibold text-slate-800">Valor do aluguel (R$)</label>
+    <input id="valor-aluguel" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 2.400,00" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <label for="imovel-extra" class="mt-4 block text-[15px] font-semibold text-slate-800">Condomínio ou IPTU, se houver (R$)</label>
+    <input id="imovel-extra" type="text" inputmode="decimal" autocomplete="off" placeholder="Opcional: some os dois aqui" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <div class="mt-4">
+      <p id="rotulo-pessoas" class="text-[15px] font-semibold text-slate-800">Quantos moradores?</p>
+      <div class="mt-1 flex items-center gap-3">
+        <button type="button" id="menos" aria-label="Menos um morador" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">−</button>
+        <output id="qtd" aria-labelledby="rotulo-pessoas" class="min-w-[3ch] text-center font-titulo text-2xl font-bold text-slate-900">3</output>
+        <button type="button" id="mais" aria-label="Mais um morador" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">+</button>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <p id="rotulo-modo" class="text-[15px] font-semibold text-slate-800">Como dividir o aluguel?</p>
+      <div class="mt-1 grid grid-cols-2 gap-2" role="group" aria-labelledby="rotulo-modo">
+        <button type="button" id="modo-igual" aria-pressed="true" class="min-h-[48px] rounded-xl border border-slate-300 bg-white px-2 text-[15px] font-semibold text-slate-800 aria-pressed:border-marca aria-pressed:bg-marca-clara aria-pressed:text-marca-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">Igual para todos</button>
+        <button type="button" id="modo-prop" aria-pressed="false" class="min-h-[48px] rounded-xl border border-slate-300 bg-white px-2 text-[15px] font-semibold text-slate-800 aria-pressed:border-marca aria-pressed:bg-marca-clara aria-pressed:text-marca-escura focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">Proporcional ao quarto</button>
+      </div>
+    </div>
+
+    <div id="bloco-suite" hidden class="mt-4">
+      <label for="suite-pct" class="block text-[15px] font-semibold text-slate-800">Peso extra para suíte ou quarto com banheiro (%)</label>
+      <p class="text-sm text-slate-600">Vale só para quem estiver marcado como suíte. Deixe vazio ou 0 se vocês não combinaram acréscimo.</p>
+      <input id="suite-pct" type="text" inputmode="decimal" autocomplete="off" placeholder="0" class="mt-1 h-12 w-28 rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+    </div>
+
+    <fieldset class="mt-4">
+      <legend class="text-[15px] font-semibold text-slate-800">Moradores</legend>
+      <p id="dica-moradores" class="text-sm text-slate-600">Os nomes são opcionais.</p>
+      <ul id="lista-moradores" class="mt-2 grid gap-3"></ul>
+    </fieldset>
+
+    <details class="mt-4 rounded-xl border border-slate-200 bg-white">
+      <summary class="flex min-h-[48px] cursor-pointer items-center px-3 text-[15px] font-semibold text-slate-800">Contas divididas igualmente (opcional)</summary>
+      <div class="border-t border-slate-200 p-3">
+        <p class="text-sm text-slate-600">Digite o valor mensal de cada conta. Elas são somadas e divididas em partes iguais entre todos os moradores.</p>
+        <div class="mt-2 grid grid-cols-2 gap-3">
+          {contas.map(([id, nome]) => (
+            <div>
+              <label for={`conta-${id}`} class="block text-[15px] font-semibold text-slate-800">{nome} (R$)</label>
+              <input id={`conta-${id}`} data-conta={nome} type="text" inputmode="decimal" autocomplete="off" placeholder="Opcional" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </details>
+
+    <div id="erro" role="alert" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
+
+    <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <p id="dica" class="text-[15px] text-slate-600">Digite o valor do aluguel para ver quanto cada morador paga.</p>
+      <div id="saida" hidden>
+        <p class="text-sm text-slate-600">Cada morador paga</p>
+        <ul id="partes" class="mt-1 divide-y divide-slate-100"></ul>
+        <p id="totais" class="mt-3 border-t border-slate-200 pt-3 text-[15px] text-slate-700"></p>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-2">
+      <button type="button" id="copiar" disabled class="min-h-[48px] w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-marca focus-visible:ring-offset-2 rounded-xl bg-cta px-4 text-base font-bold text-white hover:bg-cta-escura disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">Copiar para o WhatsApp</button>
+      <p id="copiado" role="status" class="min-h-[1.25rem] text-center text-sm text-cta-escura"></p>
+    </div>
+    <p class="mt-3 text-sm text-slate-700">Ferramenta de cálculo: confira os valores antes de cobrar. Nada do que você digita sai do seu celular.</p>
+  </section>
+  <ParceiroCalculadora calculadora="dividir-aluguel" />
+  <Anuncio posicao="meio" aguardarResultado />
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Como a conta é feita</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-6 text-slate-700">
+      <li>Soma o aluguel com o condomínio e o IPTU, se você preencheu.</li>
+      <li>No modo igual, divide esse total em partes iguais. No modo proporcional, divide conforme os m² do quarto de cada um, com o peso extra de suíte que você definir.</li>
+      <li>Soma as contas (luz, água, internet, gás) e divide em partes iguais entre todos.</li>
+      <li>Distribui os centavos que não dividem exato, um a um, e confere que a soma fecha no total.</li>
+    </ol>
+    <p class="mt-3 text-slate-700">
+      Exemplo: aluguel de R$ 1.000,00 com dois quartos, um de 12 m² e outro de 8 m². No modo proporcional, o primeiro paga R$ 600,00 e o segundo R$ 400,00, porque 12 é 60% dos 20 m² somados.
+    </p>
+    <h3 class="mt-6 font-titulo text-xl font-bold text-slate-900">Dica de bom senso</h3>
+    <ul class="mt-2 list-disc space-y-2 pl-6 text-slate-700">
+      <li>Combine a divisão por escrito, no grupo da casa ou em um papel assinado por todos, antes de a primeira conta chegar.</li>
+      <li>Guarde os comprovantes de pagamento do aluguel, do condomínio e das contas, e peça o comprovante de quem pagar a sua parte.</li>
+      <li>Defina quem paga cada conta ao fornecedor e até que dia cada morador precisa repassar a parte dele.</li>
+      <li>Os pesos e percentuais são acordo entre vocês: esta ferramenta não define quanto cada quarto deve valer, só calcula o que vocês combinaram.</li>
+    </ul>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="mt-3 grid gap-2">
+      {faq.map((f) => (
+        <details class="rounded-xl border border-slate-200 bg-white">
+          <summary class="flex min-h-[44px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
+          <p class="px-4 pb-4 text-slate-700">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+  <Anuncio posicao="fim" />
+  <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
+
+  <script>
+    import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
+    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, RachaError } from '../../lib/aluguel.js';
+
+    const $ = (id) => document.getElementById(id);
+    const MAX_MORADORES = 30;
+    const estado = { n: 3, nomes: [], areas: [], suites: [], modo: 'igual' };
+    let textoMensagem = '';
+
+    const nomeDe = (i) => (estado.nomes[i] || '').trim() || `Morador ${i + 1}`;
+
+    function mostrarErro(msg) {
+      const e = $('erro');
+      e.textContent = msg || '';
+      e.classList.toggle('hidden', !msg);
+    }
+
+    // O cálculo roda a cada tecla: só marca o campo com erro (aria-invalid), sem mover o foco.
+    let campoErro = null;
+    function marcarCampo(el) {
+      document.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+      if (el) el.setAttribute('aria-invalid', 'true');
+    }
+    const campoArea = (i) => $('lista-moradores').children[i]?.querySelector('input[inputmode="decimal"]') ?? null;
+
+    function desenharModo() {
+      const prop = estado.modo === 'proporcional';
+      $('modo-igual').setAttribute('aria-pressed', String(!prop));
+      $('modo-prop').setAttribute('aria-pressed', String(prop));
+      $('bloco-suite').hidden = !prop;
+      $('dica-moradores').textContent = prop
+        ? 'Os nomes são opcionais. Digite os m² do quarto de cada um e marque quem tem suíte.'
+        : 'Os nomes são opcionais. Neste modo todos pagam a mesma parte do aluguel.';
+      $('lista-moradores').querySelectorAll('[data-so-prop]').forEach((el) => { el.hidden = !prop; });
+    }
+
+    function desenharMoradores() {
+      const ul = $('lista-moradores');
+      ul.textContent = '';
+      for (let i = 0; i < estado.n; i++) {
+        const li = document.createElement('li');
+        li.className = 'rounded-xl border border-slate-200 bg-white p-2';
+        const nome = document.createElement('input');
+        nome.type = 'text';
+        nome.maxLength = 30;
+        nome.placeholder = `Morador ${i + 1}`;
+        nome.value = estado.nomes[i] || '';
+        nome.setAttribute('aria-label', `Nome do morador ${i + 1}`);
+        nome.className = 'h-12 w-full rounded-lg border border-slate-300 bg-white px-3';
+        nome.addEventListener('input', () => { estado.nomes[i] = nome.value; calcular(); });
+        const extra = document.createElement('div');
+        extra.hidden = estado.modo !== 'proporcional';
+        extra.setAttribute('data-so-prop', '');
+        extra.className = 'mt-2 flex items-center gap-2';
+        const area = document.createElement('input');
+        area.type = 'text';
+        area.inputMode = 'decimal';
+        area.autocomplete = 'off';
+        area.placeholder = 'm² do quarto';
+        area.value = estado.areas[i] || '';
+        area.setAttribute('aria-label', `Tamanho do quarto do morador ${i + 1}, em m²`);
+        area.className = 'h-12 w-32 rounded-lg border border-slate-300 bg-white px-3';
+        area.addEventListener('input', () => { estado.areas[i] = area.value; calcular(); });
+        const rotulo = document.createElement('label');
+        rotulo.className = 'flex min-h-[48px] flex-1 cursor-pointer items-center gap-2 text-[15px] text-slate-800';
+        const caixa = document.createElement('input');
+        caixa.type = 'checkbox';
+        caixa.checked = !!estado.suites[i];
+        caixa.className = 'h-6 w-6 shrink-0';
+        caixa.setAttribute('aria-label', `Quarto do morador ${i + 1} tem banheiro ou é suíte`);
+        caixa.addEventListener('change', () => { estado.suites[i] = caixa.checked; calcular(); });
+        rotulo.append(caixa, document.createTextNode('Suíte / com banheiro'));
+        extra.append(area, rotulo);
+        li.append(nome, extra);
+        ul.append(li);
+      }
+      $('qtd').textContent = String(estado.n);
+      $('menos').disabled = estado.n <= 1;
+      $('mais').disabled = estado.n >= MAX_MORADORES;
+      $('menos').classList.toggle('opacity-40', estado.n <= 1);
+      $('mais').classList.toggle('opacity-40', estado.n >= MAX_MORADORES);
+    }
+
+    function mostrarResultado(r) {
+      $('dica').hidden = true;
+      $('saida').hidden = false;
+      const ul = $('partes');
+      ul.textContent = '';
+      r.partes.forEach((p) => {
+        const li = document.createElement('li');
+        li.className = 'py-2';
+        const linha = document.createElement('div');
+        linha.className = 'flex items-baseline justify-between gap-3';
+        const n = document.createElement('span');
+        n.className = 'min-w-0 truncate text-slate-800';
+        n.textContent = p.nome;
+        const v = document.createElement('span');
+        v.className = 'font-titulo text-lg font-bold text-slate-900';
+        v.textContent = formatarReais(p.centavos);
+        linha.append(n, v);
+        const det = document.createElement('p');
+        det.className = 'text-sm text-slate-600';
+        det.textContent = r.contas > 0
+          ? `Imóvel ${formatarReais(p.imovel)} + contas ${formatarReais(p.contas)}`
+          : `Aluguel e condomínio/IPTU: ${formatarReais(p.imovel)}`;
+        li.append(linha, det);
+        ul.append(li);
+      });
+      const partes = [`Aluguel ${formatarReais(r.aluguel)}`];
+      if (r.imovelExtra > 0) partes.push(`condomínio/IPTU ${formatarReais(r.imovelExtra)}`);
+      if (r.contas > 0) partes.push(`contas ${formatarReais(r.contas)}`);
+      $('totais').textContent = partes.length > 1
+        ? `${partes.join(' + ')} = ${formatarReais(r.total)}`
+        : `Total: ${formatarReais(r.total)}`;
+      textoMensagem = montarMensagem({ resultado: r });
+      $('copiar').disabled = false;
+      avisarCalculoValido();
+    }
+
+    function limparResultado(dica) {
+      $('saida').hidden = true;
+      $('dica').hidden = false;
+      $('dica').textContent = dica;
+      textoMensagem = '';
+      $('copiar').disabled = true;
+    }
+
+    function calcular() {
+      $('copiado').textContent = '';
+      mostrarErro('');
+      marcarCampo(null);
+      campoErro = null;
+      try {
+        const txt = $('valor-aluguel').value.trim();
+        if (!txt) return limparResultado('Digite o valor do aluguel para ver quanto cada morador paga.');
+        campoErro = $('valor-aluguel');
+        const aluguelCentavos = parseValorCampo(txt, 'Valor do aluguel');
+        const extraTxt = $('imovel-extra').value.trim();
+        campoErro = $('imovel-extra');
+        const imovelExtraCentavos = extraTxt ? parseValorCampo(extraTxt, 'Condomínio ou IPTU') : 0;
+        const contasCentavos = [];
+        for (const c of document.querySelectorAll('[data-conta]')) {
+          const t = c.value.trim();
+          campoErro = c;
+          if (t) contasCentavos.push(parseValorCampo(t, `Conta de ${c.getAttribute('data-conta').toLowerCase()}`));
+        }
+        const prop = estado.modo === 'proporcional';
+        campoErro = $('suite-pct');
+        const suiteBp = prop ? parsePercentual($('suite-pct').value, 'Peso extra da suíte') : 0;
+        const moradores = Array.from({ length: estado.n }, (_, i) => {
+          let areaCentesimos = null;
+          if (prop) {
+            campoErro = campoArea(i);
+            const a = (estado.areas[i] || '').trim();
+            if (!a) throw new RachaError(`Tamanho do quarto (${nomeDe(i)}): digite os m² para dividir proporcional ao quarto.`);
+            areaCentesimos = parseArea(a, `Tamanho do quarto (${nomeDe(i)})`);
+          }
+          return { nome: nomeDe(i), areaCentesimos, suite: !!estado.suites[i] };
+        });
+        campoErro = null; // erros daqui em diante são da divisão, não de um campo
+        mostrarResultado(dividirAluguel({ aluguelCentavos, imovelExtraCentavos, contasCentavos, modo: estado.modo, suiteBp, moradores }));
+      } catch (e) {
+        if (!(e instanceof RachaError)) throw e;
+        limparResultado('Corrija o campo indicado acima para ver o resultado.');
+        mostrarErro(e.message);
+        marcarCampo(campoErro);
+        const caixa = campoErro?.closest('details');
+        if (caixa) caixa.open = true; // conta com erro dentro do bloco fechado: abre, sem mover o foco
+      }
+    }
+
+    function mudarMoradores(delta) {
+      const n = Math.min(MAX_MORADORES, Math.max(1, estado.n + delta));
+      if (n === estado.n) return;
+      estado.n = n;
+      desenharMoradores();
+      calcular();
+    }
+
+    function mudarModo(modo) {
+      estado.modo = modo;
+      desenharModo();
+      calcular();
+    }
+
+    $('menos').addEventListener('click', () => mudarMoradores(-1));
+    $('mais').addEventListener('click', () => mudarMoradores(1));
+    $('modo-igual').addEventListener('click', () => mudarModo('igual'));
+    $('modo-prop').addEventListener('click', () => mudarModo('proporcional'));
+    for (const id of ['valor-aluguel', 'imovel-extra', 'suite-pct']) $(id).addEventListener('input', calcular);
+    document.querySelectorAll('[data-conta]').forEach((c) => c.addEventListener('input', calcular));
+
+    $('copiar').addEventListener('click', async () => {
+      if (!textoMensagem) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(textoMensagem);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = textoMensagem;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      $('copiado').textContent = ok ? 'Texto copiado. É só colar no WhatsApp.' : 'Não deu para copiar. Selecione e copie o resultado acima.';
+    });
+
+    desenharMoradores();
+    desenharModo();
+    calcular();
+  </script>
+</Base>

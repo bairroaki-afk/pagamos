@@ -10,7 +10,7 @@ export const GET: APIRoute = async () => {
 
   add('/');
   add('/guias/');
-  for (const p of ['/calculadoras/', '/calculadoras/racha-conta/', '/calculadoras/amigo-secreto/', '/calculadoras/vaquinha-presente/', '/calculadoras/desconto-multa/', '/calculadoras/das-atrasado/', '/calculadoras/ipva-a-vista-ou-parcelado/']) add(p);
+  for (const p of ['/calculadoras/', '/calculadoras/racha-conta/', '/calculadoras/amigo-secreto/', '/calculadoras/vaquinha-presente/', '/calculadoras/dividir-aluguel/', '/calculadoras/desconto-multa/', '/calculadoras/das-atrasado/', '/calculadoras/ipva-a-vista-ou-parcelado/']) add(p);
   for (const p of ['/sobre/', '/politica-editorial/', '/contato/', '/anuncie/', '/politica-de-privacidade/', '/termos-de-uso/']) add(p);
 
   const vistos = new Set<string>();
