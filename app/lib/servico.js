@@ -13,9 +13,10 @@ import {
   podeLancarDespesa, podeMarcarPago, podeApagarDespesa, podeConvidar, convidoValido,
 } from './permissoes.js';
 import { gerarDivisoes, gerarPagamentos, RachaError } from './divisao.js';
+import { validarChave, gerarPixCopiaECola, normalizarTexto, PixError } from './pix.js';
 
 export class ServicoError extends Error {
-  /** @param {'invalido'|'nao_encontrado'|'sem_permissao'|'convite_invalido'|'conflito'} codigo */
+  /** @param {'invalido'|'nao_encontrado'|'sem_permissao'|'convite_invalido'|'conflito'|'ja_pago'} codigo */
   constructor(codigo, message) {
     super(message);
     this.name = 'ServicoError';
@@ -321,4 +322,82 @@ export async function apagarConta(db, { usuarioId, agora = agoraIso() }) {
   );
   await db.batch(stmts);
   return { fotosParaRemover: [...fotos] };
+}
+
+/** A chave Pix da PRÓPRIA pessoa (a tela de cadastro mostra o que está salvo). Nunca lê a de outra pessoa. */
+export async function lerChavePix(db, { usuarioId }) {
+  await usuarioAtivo(db, usuarioId);
+  const r = await db.prepare('SELECT chave FROM chaves_pix WHERE usuario_id = ?').bind(usuarioId).first();
+  return { chave: r?.chave ?? null };
+}
+
+/** Cadastra ou troca a chave Pix da própria pessoa (só ela; validada com validarChave de pix.js). */
+export async function salvarChavePix(db, { usuarioId, chave, agora = agoraIso() }) {
+  await usuarioAtivo(db, usuarioId);
+  let ok;
+  try {
+    ok = validarChave(chave);
+  } catch (e) {
+    if (e instanceof PixError) throw new ServicoError('invalido', e.message);
+    throw e;
+  }
+  await db
+    .prepare(
+      'INSERT INTO chaves_pix (usuario_id, chave, atualizado_em) VALUES (?, ?, ?) ON CONFLICT (usuario_id) DO UPDATE SET chave = excluded.chave, atualizado_em = excluded.atualizado_em',
+    )
+    .bind(usuarioId, ok, agora)
+    .run();
+  return { chave: ok };
+}
+
+/** Apaga a chave Pix da própria pessoa. Sem chave cadastrada não é erro. */
+export async function apagarChavePix(db, { usuarioId }) {
+  await usuarioAtivo(db, usuarioId);
+  const r = await db.prepare('DELETE FROM chaves_pix WHERE usuario_id = ?').bind(usuarioId).run();
+  return { apagada: r.meta.changes === 1 };
+}
+
+// Cidade do BR Code: o Pagamos não guarda cidade de ninguém (não pedimos dado além do necessário) e o app do banco
+// confere o recebedor pela chave. Fica a cidade genérica "BRASIL" no campo obrigatório. Ponto para a Consultoria validar.
+const CIDADE_PIX = 'BRASIL';
+
+/**
+ * Monta o Pix Copia e Cola para QUEM DEVE pagar (Tela 8). Só o devedor (`de`) e só membro ativo do grupo.
+ * O valor é a soma dos pagamentos PENDENTES do mesmo par (de -> para) no grupo, o mesmo total do cartão da tela do grupo.
+ * Pagamento já pago: erro 'ja_pago'. Recebedor sem chave: copiaECola null (a tela oferece só "Copiar valor").
+ * A chave usada é sempre a do recebedor, cadastrada por ele; nada é gravado.
+ * @returns {{valorCentavos:number, recebedorNome:string, copiaECola:string|null}}
+ */
+export async function montarPixDoPagamento(db, { usuarioId, grupoId, pagamentoId }) {
+  const grupo = await exigirGrupo(db, grupoId);
+  if (!ehMembroAtivo(grupo, usuarioId)) throw new ServicoError('sem_permissao', 'Você não faz parte deste grupo.');
+  const pg = await db
+    .prepare('SELECT id, de, para, status FROM pagamentos WHERE id = ? AND grupo_id = ?')
+    .bind(typeof pagamentoId === 'string' ? pagamentoId : '', grupoId)
+    .first();
+  if (!pg) throw new ServicoError('nao_encontrado', 'Pagamento não encontrado.');
+  if (pg.de !== usuarioId) throw new ServicoError('sem_permissao', 'Só quem deve vê o Pix para pagar.');
+  if (pg.status === 'pago') throw new ServicoError('ja_pago', 'Este pagamento já foi marcado como pago.');
+  const soma = await db
+    .prepare("SELECT COALESCE(SUM(valor_centavos), 0) AS total FROM pagamentos WHERE grupo_id = ? AND de = ? AND para = ? AND status = 'pendente'")
+    .bind(grupoId, pg.de, pg.para)
+    .first();
+  const valorCentavos = Number(soma.total);
+  const rec = await db.prepare('SELECT nome, apagado_em AS apagadoEm FROM usuarios WHERE id = ?').bind(pg.para).first();
+  const recebedorNome = rec?.apagadoEm ? 'Ex-membro' : String(rec?.nome ?? 'Ex-membro');
+  const chave = rec?.apagadoEm ? null : await db.prepare('SELECT chave FROM chaves_pix WHERE usuario_id = ?').bind(pg.para).first();
+  if (!chave) return { valorCentavos, recebedorNome, copiaECola: null };
+  let copiaECola;
+  try {
+    copiaECola = gerarPixCopiaECola({
+      chave: chave.chave,
+      nome: normalizarTexto(recebedorNome) || 'RECEBEDOR',
+      cidade: CIDADE_PIX,
+      valorCentavos,
+    });
+  } catch (e) {
+    if (e instanceof PixError) copiaECola = null; // chave antiga fora do padrão: sem código, a tela cai no "Copiar valor"
+    else throw e;
+  }
+  return { valorCentavos, recebedorNome, copiaECola };
 }

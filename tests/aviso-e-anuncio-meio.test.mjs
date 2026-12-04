@@ -19,7 +19,10 @@ test('grupo.astro: aviso role=status, Desfazer de 48px, foco no cartão, sem inn
 test('Anuncio: modo aguardarResultado reserva espaço, esconde sem display e só carrega o anúncio após o evento', () => {
   const s = ler('src/components/Anuncio.astro');
   assert.match(s, /anuncio-aguarda[^"]*min-h-\[280px\]/);
-  assert.match(s, /\.anuncio-aguarda:not\(\[data-liberado\]\)\s*\{\s*visibility:\s*hidden/);
+  // cartão neutro visível (rótulo "Publicidade", sem texto de clique); só o <ins> fica oculto até o cálculo
+  assert.match(s, /\.anuncio-aguarda:not\(\[data-liberado\]\) ins\s*\{\s*visibility:\s*hidden/);
+  assert.doesNotMatch(s, /\.anuncio-aguarda:not\(\[data-liberado\]\)\s*\{[^}]*visibility/);
+  assert.doesNotMatch(s.split('data-anuncio-aguarda')[1].split('<script')[0], /clique|toque|veja|saiba|ofert/i);
   assert.doesNotMatch(s, /:not\(\[data-liberado\]\)\s*\{[^}]*display:\s*none/); // display:none na espera causaria CLS
   assert.match(s, /@media \(scripting: none\)\s*\{\s*\.anuncio-aguarda\s*\{\s*display:\s*none/);
   assert.ok(s.includes(`'${EVENTO_CALCULO_VALIDO}'`), 'evento do componente = evento da lib');

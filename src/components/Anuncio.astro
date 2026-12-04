@@ -41,6 +41,9 @@ const ativo = Boolean(SITE.adsenseClient && slot);
   </aside>
 )}
 <style is:global>
-  .anuncio-aguarda:not([data-liberado]) { visibility: hidden; }
+  /* Antes do 1º cálculo: só um cartão neutro com o rótulo "Publicidade" (mesma altura, sem anúncio, sem texto de clique).
+     O <ins> fica oculto e o anúncio só é carregado após o evento calculo-valido. */
+  .anuncio-aguarda { border: 1px solid #e2e8f0; }
+  .anuncio-aguarda:not([data-liberado]) ins { visibility: hidden; }
   @media (scripting: none) { .anuncio-aguarda { display: none; } }
 </style>

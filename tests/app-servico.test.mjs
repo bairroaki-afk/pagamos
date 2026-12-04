@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
   criarGrupo, criarConvite, entrarPorConvite, verConvite, lancarDespesa, marcarPago, apagarDespesa, apagarConta, ServicoError,
+  salvarChavePix, apagarChavePix, lerChavePix, montarPixDoPagamento,
 } from '../app/lib/servico.js';
 
 // Adaptador mínimo com a forma do D1 (prepare().bind().run()/all()/first(), batch() em transação) sobre node:sqlite.
@@ -291,4 +292,106 @@ test('dono que passou o papel deixa de poder marcar pagamento de Ex-membro; o no
   await apagarConta(db, { usuarioId: 'ana', agora: '2026-12-04T00:00:00Z' }); // o papel passa a caio, o único ativo que sobrou
   await assert.rejects(marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pid }), falha('sem_permissao'));
   assert.equal((await marcarPago(db, { usuarioId: 'caio', grupoId, pagamentoId: pid, agora: T0 })).status, 'pago');
+});
+
+// ---- Chave Pix e Pix Copia e Cola (Tela 8) ----
+const CPF = '12345678909';
+
+async function comDivida() {
+  const { db, grupoId } = await cenario();
+  await lancarDespesa(db, { usuarioId: 'ana', grupoId, descricao: 'Carne', valorCentavos: 10000, participantes: ['ana', 'bia', 'caio'], gerarId: ids, agora: T0 });
+  const pg = (de) => conta(db, "SELECT id FROM pagamentos WHERE de = ? AND para = 'ana'", de).id;
+  return { db, grupoId, pg };
+}
+
+test('chave Pix: salva só a própria, valida, troca e apaga', async () => {
+  const { db } = await cenario();
+  assert.deepEqual(await lerChavePix(db, { usuarioId: 'ana' }), { chave: null });
+  assert.deepEqual(await salvarChavePix(db, { usuarioId: 'ana', chave: ` ${CPF} `, agora: T0 }), { chave: CPF });
+  await salvarChavePix(db, { usuarioId: 'ana', chave: 'ana@ex.com', agora: T0 });
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM chaves_pix').n, 1, 'trocar não duplica');
+  assert.equal((await lerChavePix(db, { usuarioId: 'ana' })).chave, 'ana@ex.com');
+  assert.equal((await lerChavePix(db, { usuarioId: 'bia' })).chave, null, 'a chave da Ana não aparece para a Bia');
+  for (const ruim of ['', '   ', '123', 'abc', 'a@b', undefined, null, 42, {}]) {
+    await assert.rejects(salvarChavePix(db, { usuarioId: 'bia', chave: ruim }), falha('invalido'), String(ruim));
+  }
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM chaves_pix WHERE usuario_id = ?', 'bia').n, 0);
+  await assert.rejects(salvarChavePix(db, { usuarioId: 'fantasma', chave: CPF }), falha('sem_permissao'));
+  assert.deepEqual(await apagarChavePix(db, { usuarioId: 'ana' }), { apagada: true });
+  assert.deepEqual(await apagarChavePix(db, { usuarioId: 'ana' }), { apagada: false });
+  assert.equal(conta(db, 'SELECT COUNT(*) n FROM chaves_pix').n, 0);
+});
+
+test('Pix do pagamento: só quem deve, só membro; valor em centavos inteiros e chave do recebedor', async () => {
+  const { db, grupoId, pg } = await comDivida();
+  await salvarChavePix(db, { usuarioId: 'ana', chave: CPF, agora: T0 });
+  const r = await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') });
+  assert.equal(r.valorCentavos, 3333);
+  assert.equal(r.recebedorNome, 'ana');
+  assert.match(r.copiaECola, /^000201/);
+  assert.ok(r.copiaECola.includes('br.gov.bcb.pix0111' + CPF), 'usa a chave da Ana');
+  assert.ok(r.copiaECola.includes('540533.33'), 'valor 33,33 em centavos exatos');
+  assert.ok(r.copiaECola.includes('5903ana'));
+  // quem recebe, outro devedor e quem é de fora não montam o Pix desta dívida
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'ana', grupoId, pagamentoId: pg('bia') }), falha('sem_permissao'));
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'caio', grupoId, pagamentoId: pg('bia') }), falha('sem_permissao'));
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'zeca', grupoId, pagamentoId: pg('bia') }), falha('sem_permissao'));
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: 'nao-existe' }), falha('nao_encontrado'));
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'bia', grupoId: 'nao-existe', pagamentoId: pg('bia') }), falha('nao_encontrado'));
+  // ex-membro (saiu do grupo) não monta
+  db.raw.prepare("UPDATE membros SET removido_em = ? WHERE usuario_id = 'bia'").run(T0);
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') }), falha('sem_permissao'));
+});
+
+test('Pix do pagamento: soma as dívidas pendentes do par e ignora as já pagas', async () => {
+  const { db, grupoId, pg } = await comDivida();
+  await lancarDespesa(db, { usuarioId: 'ana', grupoId, descricao: 'Gás', valorCentavos: 1001, participantes: ['ana', 'bia'], gerarId: ids, agora: T0 });
+  await salvarChavePix(db, { usuarioId: 'ana', chave: CPF, agora: T0 });
+  const primeiro = conta(db, "SELECT id, valor_centavos v FROM pagamentos WHERE de = 'bia' ORDER BY rowid LIMIT 1");
+  const total = db.raw.prepare("SELECT SUM(valor_centavos) s FROM pagamentos WHERE de = 'bia'").get().s;
+  assert.equal((await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: primeiro.id })).valorCentavos, total);
+  await marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pg('bia') === primeiro.id ? pg('bia') : primeiro.id, agora: T0 });
+  const outro = conta(db, "SELECT id, valor_centavos v FROM pagamentos WHERE de = 'bia' AND status = 'pendente'");
+  const r = await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: outro.id });
+  assert.equal(r.valorCentavos, outro.v, 'só o que falta pagar');
+});
+
+test('Pix do pagamento: pagamento já pago = erro ja_pago', async () => {
+  const { db, grupoId, pg } = await comDivida();
+  await salvarChavePix(db, { usuarioId: 'ana', chave: CPF, agora: T0 });
+  await marcarPago(db, { usuarioId: 'ana', grupoId, pagamentoId: pg('bia'), agora: T0 });
+  await assert.rejects(montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') }), falha('ja_pago'));
+});
+
+test('Pix do pagamento: recebedor sem chave, apagado ou com chave fora do padrão = copiaECola null, valor mantido', async () => {
+  const { db, grupoId, pg } = await comDivida();
+  const sem = await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') });
+  assert.deepEqual(sem, { valorCentavos: 3333, recebedorNome: 'ana', copiaECola: null });
+  // chave antiga inválida gravada direto no banco: não quebra a tela
+  db.raw.prepare("INSERT INTO chaves_pix (usuario_id, chave, atualizado_em) VALUES ('ana', 'lixo', ?)").run(T0);
+  assert.equal((await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') })).copiaECola, null);
+  // recebedor apagou a conta: vira Ex-membro e a chave já foi apagada
+  await salvarChavePix(db, { usuarioId: 'ana', chave: CPF, agora: T0 });
+  await apagarConta(db, { usuarioId: 'ana', agora: '2026-12-04T00:00:00Z' });
+  const ex = await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') });
+  assert.deepEqual(ex, { valorCentavos: 3333, recebedorNome: 'Ex-membro', copiaECola: null });
+});
+
+test('Pix do pagamento: nome com acento e caracteres fora do padrão é normalizado (sem inventar dados)', async () => {
+  const { db, grupoId, pg } = await comDivida();
+  db.raw.prepare("UPDATE usuarios SET nome = 'José Conceição da Silva Sauro' WHERE id = 'ana'").run();
+  await salvarChavePix(db, { usuarioId: 'ana', chave: CPF, agora: T0 });
+  const r = await montarPixDoPagamento(db, { usuarioId: 'bia', grupoId, pagamentoId: pg('bia') });
+  assert.equal(r.recebedorNome, 'José Conceição da Silva Sauro');
+  assert.ok(r.copiaECola.includes('5925Jose Conceicao da Silva S'));
+  assert.ok(r.copiaECola.includes('6006BRASIL'));
+});
+
+test('apagarConta continua apagando a chave Pix (e a chave de outra pessoa fica)', async () => {
+  const { db } = await cenario();
+  await salvarChavePix(db, { usuarioId: 'bia', chave: CPF, agora: T0 });
+  await salvarChavePix(db, { usuarioId: 'caio', chave: 'caio@ex.com', agora: T0 });
+  await apagarConta(db, { usuarioId: 'bia', agora: '2026-12-04T00:00:00Z' });
+  assert.equal(conta(db, "SELECT COUNT(*) n FROM chaves_pix WHERE usuario_id = 'bia'").n, 0);
+  assert.equal(conta(db, "SELECT COUNT(*) n FROM chaves_pix WHERE usuario_id = 'caio'").n, 1);
 });

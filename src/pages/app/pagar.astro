@@ -1,0 +1,92 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Pagar com Pix" description="Pague quem você deve com Pix Copia e Cola, direto pelo app do seu banco." app>
+  <a id="voltar" href="/app/" class="inline-flex min-h-[48px] items-center text-[16px] text-marca focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40">&larr; Voltar ao grupo</a>
+  <h1 id="titulo" class="font-titulo text-2xl font-extrabold text-marca-escura">Pagar com Pix</h1>
+  <div id="tela" class="mt-5 pb-10" aria-live="polite"><p class="text-slate-600">Carregando…</p></div>
+  <script>
+    import {
+      chamarApi, mostrarEstado, el, formatarCentavos, valorParaCopiar, AVISO_PIX, CLASSE_BOTAO, CLASSE_BOTAO_2,
+    } from '../../../app/lib/ui.js';
+
+    const tela = document.getElementById('tela')!;
+    const titulo = document.getElementById('titulo')!;
+    const params = new URLSearchParams(location.search);
+    const grupo = params.get('id');
+    const pagamento = params.get('p');
+    if (grupo) (document.getElementById('voltar') as HTMLAnchorElement).href = '/app/grupo/?id=' + encodeURIComponent(grupo);
+
+    // Copia para a área de transferência; se o navegador negar, mostra o texto numa caixa para copiar à mão.
+    function botaoCopiar(rotulo: string, texto: string, aviso: HTMLElement, caixa: HTMLElement, feito: string) {
+      const b = el('button', { texto: rotulo, classe: CLASSE_BOTAO + ' focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40', attrs: { type: 'button' } });
+      b.addEventListener('click', async () => {
+        caixa.replaceChildren();
+        try {
+          await navigator.clipboard.writeText(texto);
+          aviso.textContent = feito;
+        } catch {
+          aviso.textContent = 'Não foi possível copiar. Selecione o código e copie à mão.';
+          const area = el('textarea', { classe: 'mt-3 block min-h-[96px] w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-[15px] focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40', attrs: { readonly: '', 'aria-label': 'Código para copiar' } }) as HTMLTextAreaElement;
+          area.value = texto;
+          caixa.append(area);
+          area.focus();
+          area.select();
+        }
+      });
+      return b;
+    }
+
+    function ccAlerta(nome: string) {
+      return el('p', { texto: 'Antes de confirmar, veja se o nome que aparece no seu banco é o de ' + nome + '. Se for outro, não pague.', classe: 'mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[16px] font-semibold text-amber-900' });
+    }
+
+    async function carregar() {
+      if (!grupo || !pagamento) return mostrarEstado(tela, 'nao_membro');
+      tela.replaceChildren(el('p', { texto: 'Carregando…', classe: 'text-slate-600' }));
+      const { estado, dados } = await chamarApi('/api/pagamentos/' + encodeURIComponent(pagamento) + '/pix');
+      if (estado !== 'ok' || !dados) {
+        if (estado === 'erro' && dados?.erro && /pago/i.test(dados.erro)) {
+          tela.replaceChildren(
+            el('p', { texto: 'Este pagamento já foi marcado como pago. Nada a fazer.', classe: 'text-[17px]' }),
+            el('a', { texto: 'Voltar ao grupo', classe: CLASSE_BOTAO_2 + ' mt-4', attrs: { href: '/app/grupo/?id=' + encodeURIComponent(grupo) } }),
+          );
+          return;
+        }
+        return mostrarEstado(tela, estado === 'ok' ? 'erro' : estado, carregar);
+      }
+      const nome = String(dados.recebedorNome);
+      titulo.textContent = 'Pagar a ' + nome;
+      const aviso = el('p', { classe: 'mt-3 min-h-[1.5rem] text-[16px] font-semibold text-slate-800', attrs: { role: 'status' } });
+      const caixa = el('div');
+      const bloco = el('div', {}, [el('p', { texto: 'Você deve ' + formatarCentavos(dados.valorCentavos), classe: 'text-[24px] font-extrabold text-slate-900' })]);
+
+      if (dados.copiaECola) {
+        bloco.append(
+          el('div', { classe: 'mt-4' }, [botaoCopiar('Copiar Pix Copia e Cola', dados.copiaECola, aviso, caixa, 'Código copiado. Agora abra o app do seu banco.')]),
+          aviso, caixa,
+          el('ol', { classe: 'mt-5 list-decimal space-y-2 pl-6 text-[17px]' }, [
+            el('li', { texto: 'Toque em copiar.' }),
+            el('li', { texto: 'Abra o app do seu banco.' }),
+            el('li', { texto: 'Escolha Pix e depois Copia e Cola.' }),
+            el('li', { texto: 'Confira o nome de ' + nome + ' e o valor, e pague.' }),
+          ]),
+          ccAlerta(nome),
+        );
+      } else {
+        bloco.append(
+          el('p', { texto: nome + ' ainda não cadastrou uma chave Pix. Peça a chave a essa pessoa e pague pelo seu banco.', classe: 'mt-4 text-[17px]' }),
+          el('div', { classe: 'mt-4' }, [botaoCopiar('Copiar valor (' + valorParaCopiar(dados.valorCentavos) + ')', valorParaCopiar(dados.valorCentavos), aviso, caixa, 'Valor copiado.')]),
+          aviso, caixa,
+          ccAlerta(nome),
+        );
+      }
+      bloco.append(
+        el('p', { texto: AVISO_PIX(nome), classe: 'mt-6 text-[15px] text-slate-700' }),
+        el('a', { texto: 'Voltar ao grupo', classe: CLASSE_BOTAO_2 + ' mt-6 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40', attrs: { href: '/app/grupo/?id=' + encodeURIComponent(grupo) } }),
+      );
+      tela.replaceChildren(bloco);
+    }
+    carregar();
+  </script>
+</Base>

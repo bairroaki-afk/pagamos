@@ -35,6 +35,7 @@ import Base from '../../layouts/Base.astro';
         }
         tela.append(ul);
       }
+      tela.append(el('a', { texto: 'Minha chave Pix', classe: CLASSE_BOTAO_2 + ' mt-3', attrs: { href: '/app/chave-pix/' } }));
       tela.append(el('a', { texto: '+ Criar grupo', classe: CLASSE_BOTAO + ' mt-6', attrs: { href: '/app/novo-grupo/' } }));
     }
     carregar();

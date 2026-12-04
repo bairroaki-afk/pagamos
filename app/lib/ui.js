@@ -256,3 +256,15 @@ export function avisoDePagamento(virouPago) {
 export function chaveCartao(d, pago) {
   return `${d?.de ?? ''}|${d?.para ?? ''}|${pago ? 'pago' : 'pendente'}`;
 }
+
+/** Centavos -> texto só com o número, para colar no app do banco: 3250 -> "32,50". Inválido vira "0,00". */
+export function valorParaCopiar(c) {
+  const n = Number(c);
+  const t = Number.isInteger(n) && n > 0 ? n : 0;
+  return `${Math.floor(t / 100)},${String(t % 100).padStart(2, '0')}`;
+}
+
+/** Link da Tela 8 (Pagar com Pix) a partir de um cartão de dívida (usa o primeiro pagamento da lista). */
+export const linkPagar = (grupoId, pagamentoId) => `/app/pagar/?id=${encodeURIComponent(grupoId)}&p=${encodeURIComponent(pagamentoId)}`;
+
+export const AVISO_PIX = (nome) => `O Pix vai direto de você para ${nome}. O Pagamos não recebe, não guarda nem repassa nada.`;

@@ -180,3 +180,17 @@ test('aviso de pagamento: 5 s, texto certo e chave do cartão distingue pendente
   assert.notEqual(chaveCartao(d, true), chaveCartao(d, false));
   assert.equal(chaveCartao(d, true), chaveCartao({ de: 'u1', para: 'u2', ids: ['x'] }, true));
 });
+
+import { valorParaCopiar, linkPagar, AVISO_PIX } from '../app/lib/ui.js';
+
+test('valorParaCopiar: centavos viram texto com vírgula, sem float', () => {
+  assert.equal(valorParaCopiar(3250), '32,50');
+  assert.equal(valorParaCopiar(5), '0,05');
+  assert.equal(valorParaCopiar(100000), '1000,00');
+  for (const ruim of [0, -1, 1.5, NaN, null, undefined, 'x']) assert.equal(valorParaCopiar(ruim), '0,00');
+});
+
+test('linkPagar e aviso do Pix: id escapado e texto exigido pela Tela 8', () => {
+  assert.equal(linkPagar('g 1', 'p&2'), '/app/pagar/?id=g%201&p=p%262');
+  assert.equal(AVISO_PIX('Zé'), 'O Pix vai direto de você para Zé. O Pagamos não recebe, não guarda nem repassa nada.');
+});

@@ -10,6 +10,8 @@ import { onRequestPost as postDespesa } from '../functions/api/despesas/index.js
 import { onRequestPost as marcarPago } from '../functions/api/pagamentos/[id]/pago.js';
 import { onRequestDelete as apagarConta } from '../functions/api/conta.js';
 import { onRequestGet as getEu } from '../functions/api/eu.js';
+import { onRequestGet as getChave, onRequestPut as putChave, onRequestDelete as delChave } from '../functions/api/eu/chave-pix.js';
+import { onRequestGet as getPix } from '../functions/api/pagamentos/[id]/pix.js';
 
 // Mesmo adaptador D1 sobre node:sqlite usado em app-servico.test.mjs
 function criarBanco() {
@@ -323,4 +325,44 @@ test('saude: a liberação é só para GET /api/saude; o resto continua exigindo
     const r = await chamarSaude({ db, metodo, caminho });
     assert.equal(r.status, 401, `${metodo} ${caminho}`);
   }
+});
+
+// ---- Chave Pix e Pix Copia e Cola (Tela 8) ----
+test('chave Pix: PUT salva a minha, inválida = 400, GET devolve só a minha, DELETE apaga; sem login = 401', async () => {
+  const db = criarBanco();
+  assert.equal((await chamar(putChave, { db, env: {}, usuario: 'ana', metodo: 'PUT', corpo: { chave: '12345678909' } })).status, 401);
+  assert.equal((await chamar(putChave, { db, usuario: 'ana', metodo: 'PUT', corpo: { chave: '12345678909' } })).status, 200);
+  assert.equal((await chamar(putChave, { db, usuario: 'ana', metodo: 'PUT', corpo: { chave: 'xyz' } })).status, 400);
+  assert.equal((await chamar(putChave, { db, usuario: 'ana', metodo: 'PUT', corpo: {} })).status, 400);
+  assert.equal((await chamar(getChave, { db, usuario: 'ana', metodo: 'GET' })).corpo.chave, '12345678909');
+  assert.equal((await chamar(getChave, { db, usuario: 'bia', metodo: 'GET' })).corpo.chave, null, 'cada um só vê a própria');
+  assert.equal((await chamar(delChave, { db, usuario: 'ana', metodo: 'DELETE' })).status, 200);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM chaves_pix').get().n, 0);
+});
+
+test('GET /pagamentos/:id/pix: só quem deve (200); recebedor e de fora 403; pago 409; inexistente 404; sem chave = copiaECola null', async () => {
+  const { db, grupoId } = await cenario();
+  await chamar(postDespesa, { db, usuario: 'ana', corpo: { grupoId, descricao: 'Gás', valorCentavos: 3000, participantes: ['ana', 'bia'] } });
+  const pg = db.raw.prepare('SELECT id FROM pagamentos').get().id; // bia deve a ana
+  const pix = (usuario, id = pg, env) => chamar(getPix, { db, usuario, env, params: { id }, metodo: 'GET' });
+  assert.equal((await pix('bia', pg, {})).status, 401);
+  const vazio = await pix('bia');
+  assert.equal(vazio.status, 200);
+  assert.deepEqual(vazio.corpo, { valorCentavos: 1500, recebedorNome: 'ana', copiaECola: null });
+  await chamar(putChave, { db, usuario: 'ana', metodo: 'PUT', corpo: { chave: 'ana@ex.com' } });
+  const ok = await pix('bia');
+  assert.equal(ok.status, 200);
+  assert.ok(ok.corpo.copiaECola.includes('ana@ex.com') && ok.corpo.copiaECola.includes('540515.00'));
+  assert.equal((await pix('ana')).status, 403);
+  assert.equal((await pix('zeca')).status, 403);
+  assert.equal((await pix('bia', 'nao-existe')).status, 404);
+  await chamar(marcarPago, { db, usuario: 'ana', params: { id: pg } });
+  assert.equal((await pix('bia')).status, 409);
+});
+
+test('apagar conta pela rota também apaga a chave Pix', async () => {
+  const { db } = await cenario();
+  await chamar(putChave, { db, usuario: 'bia', metodo: 'PUT', corpo: { chave: '12345678909' } });
+  assert.equal((await chamar(apagarConta, { db, usuario: 'bia', metodo: 'DELETE' })).status, 200);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) n FROM chaves_pix').get().n, 0);
 });

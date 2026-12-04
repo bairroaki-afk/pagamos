@@ -13,7 +13,7 @@ import Base from '../../layouts/Base.astro';
     import {
       chamarApi, mostrarEstado, el, dividasDoGrupo, alterarPagamentos, MSG_ERRO_MARCAR, detalheDespesa, formatarCentavos, rotuloPessoas,
       saldoDoUsuario, frasesDoSaldo, linkConvite, linkWhatsApp, CLASSE_BOTAO, CLASSE_BOTAO_2,
-      AVISO_PAGAMENTO_MS, MSG_AVISO_DESFEITO, avisoDePagamento, chaveCartao,
+      AVISO_PAGAMENTO_MS, MSG_AVISO_DESFEITO, avisoDePagamento, chaveCartao, linkPagar,
     } from '../../../app/lib/ui.js';
 
     const tela = document.getElementById('tela')!;
@@ -79,7 +79,7 @@ import Base from '../../layouts/Base.astro';
     }
 
     // Tela 9: cartão de uma dívida. Quem recebe (ou o dono, se quem recebe virou Ex-membro) marca como pago
-    // com confirmação; quem deve só vê o status. Sem botão Pix nesta versão.
+    // com confirmação; quem deve vê o status e o botão "Pagar com Pix" (Tela 8).
     function cartaoDivida(d: any, pago: boolean) {
       const cor = pago ? 'border-emerald-200 bg-emerald-50' : d.podeMarcar ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white';
       const corStatus = pago ? 'text-emerald-800' : d.podeMarcar ? 'text-amber-800' : 'text-slate-700';
@@ -106,6 +106,10 @@ import Base from '../../layouts/Base.astro';
         botoes.forEach((b, i) => { b.disabled = false; b.textContent = textos[i]; });
         msg.textContent = MSG_ERRO_MARCAR;
       };
+      // Tela 8: quem deve e ainda não pagou abre o Pix Copia e Cola (o servidor só entrega a quem deve)
+      if (d.euDevo && !pago && d.ids?.length) {
+        li.append(el('a', { texto: 'Pagar com Pix', classe: CLASSE_BOTAO + ' mt-3 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40', attrs: { href: linkPagar(id!, d.ids[0]) } }));
+      }
       if (d.podeMarcar && !pago) {
         const marcar = el('button', { texto: 'Marcar como pago', classe: CLASSE_BOTAO, attrs: { type: 'button' } }) as HTMLButtonElement;
         marcar.addEventListener('click', () => {
