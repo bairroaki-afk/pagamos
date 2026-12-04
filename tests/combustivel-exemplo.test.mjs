@@ -49,3 +49,35 @@ test('os números de exemplo produzem resultado sem erro', () => {
   assert.ok(r.total > 0);
   assert.equal(r.partes.reduce((a, p) => a + p.centavos, 0), r.total);
 });
+
+test('"Limpar exemplo": botão oculto por padrão, alvo de 48 px, sem localStorage', () => {
+  const tag = /<button\b[^>]*\bid="limpar-exemplo"[^>]*>/.exec(html)?.[0];
+  assert.ok(tag, 'botão #limpar-exemplo não encontrado');
+  assert.match(tag, /type="button"/);
+  assert.match(tag, /\shidden[\s>]/);
+  assert.match(tag, /min-h-\[48px\]/);
+  assert.match(html, /id="limpar-exemplo"[^>]*>Limpar exemplo<\/button>/);
+  assert.doesNotMatch(js, /localStorage|sessionStorage|indexedDB|document\.cookie/);
+});
+
+test('exemplo rola o resultado para a vista respeitando prefers-reduced-motion', () => {
+  const clique = /\$\('exemplo'\)\.addEventListener\('click', \(\) => \{([\s\S]*?)\n    \}\);/.exec(js)[1];
+  assert.match(clique, /prefers-reduced-motion: reduce/);
+  assert.match(clique, /\$\('resultado'\)\.scrollIntoView\(\{ behavior: reduzir \? 'auto' : 'smooth'/);
+  assert.match(clique, /\$\('limpar-exemplo'\)\.hidden = false/);
+});
+
+test('"Limpar exemplo" esvazia campos, restaura padrões, foca o primeiro campo e some; editar à mão também o esconde', () => {
+  const limpar = /\$\('limpar-exemplo'\)\.addEventListener\('click', \(\) => \{([\s\S]*?)\n    \}\);/.exec(js)?.[1];
+  assert.ok(limpar, 'handler de Limpar exemplo não encontrado');
+  assert.match(limpar, /\['distancia', 'consumo', 'preco', 'extras'\]/);
+  assert.match(limpar, /idavolta'\)\.checked = false/);
+  assert.match(limpar, /motorista'\)\.checked = false/);
+  assert.match(limpar, /estado\.n = 4/);
+  assert.match(limpar, /calcular\(\)/);
+  assert.match(limpar, /esconderLimpar\(\)/);
+  assert.match(limpar, /\$\('distancia'\)\.focus\(\)/);
+  assert.match(js, /\$\(id\)\.addEventListener\('input', \(\) => \{ esconderLimpar\(\)/);
+  assert.match(js, /\$\(id\)\.addEventListener\('change', \(\) => \{ esconderLimpar\(\)/);
+  assert.match(js, /\$\('mais'\)\.addEventListener\('click', \(\) => \{ esconderLimpar\(\)/);
+});

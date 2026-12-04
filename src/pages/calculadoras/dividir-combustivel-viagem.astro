@@ -56,6 +56,7 @@ const jsonLd = [
   <section id="combustivel" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora para dividir o combustível da viagem">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
       <button type="button" id="exemplo" class="min-h-[48px] rounded-xl border border-marca bg-white px-4 text-[15px] font-semibold text-marca hover:bg-marca-clara focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">Usar números de exemplo</button>
+      <button type="button" id="limpar-exemplo" hidden class="min-h-[48px] rounded-xl border border-marca bg-white px-4 text-[15px] font-semibold text-marca hover:bg-marca-clara focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">Limpar exemplo</button>
       <p id="aviso-exemplo" class="text-sm text-slate-700">Números só de exemplo: troque pelos da sua viagem. Não são preço de combustível nem de pedágio de hoje.</p>
     </div>
 
@@ -266,18 +267,33 @@ const jsonLd = [
     }
 
     // Só preenche com números redondos e calcula; nada é salvo e nada muda sem o toque.
+    // "Limpar exemplo" só aparece enquanto os números ainda são os do exemplo.
+    const esconderLimpar = () => { $('limpar-exemplo').hidden = true; };
     $('exemplo').addEventListener('click', () => {
       $('distancia').value = '200';
       $('consumo').value = '10';
       $('preco').value = '6,00';
       $('extras').value = '';
       calcular();
+      $('limpar-exemplo').hidden = false;
+      const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      $('resultado').scrollIntoView({ behavior: reduzir ? 'auto' : 'smooth', block: 'center' });
+    });
+    $('limpar-exemplo').addEventListener('click', () => {
+      for (const id of ['distancia', 'consumo', 'preco', 'extras']) $(id).value = '';
+      $('idavolta').checked = false;
+      $('motorista').checked = false;
+      estado.n = 4;
+      desenharPessoas();
+      calcular();
+      esconderLimpar();
+      $('distancia').focus(); // foco só no clique do botão: nunca durante a digitação
     });
 
-    $('menos').addEventListener('click', () => mudarPessoas(-1));
-    $('mais').addEventListener('click', () => mudarPessoas(1));
-    for (const id of ['distancia', 'consumo', 'preco', 'extras']) $(id).addEventListener('input', calcular);
-    for (const id of ['idavolta', 'motorista']) $(id).addEventListener('change', calcular);
+    $('menos').addEventListener('click', () => { esconderLimpar(); mudarPessoas(-1); });
+    $('mais').addEventListener('click', () => { esconderLimpar(); mudarPessoas(1); });
+    for (const id of ['distancia', 'consumo', 'preco', 'extras']) $(id).addEventListener('input', () => { esconderLimpar(); calcular(); });
+    for (const id of ['idavolta', 'motorista']) $(id).addEventListener('change', () => { esconderLimpar(); calcular(); });
 
     $('copiar').addEventListener('click', async () => {
       if (!textoMensagem) return;

@@ -44,13 +44,44 @@ for (const slug of POR_BOTAO) {
   });
 }
 
+// Exceções à regra "nada de .focus() em calculadora que calcula a cada tecla": só dentro do handler de CLIQUE de um
+// botão listado aqui, com o motivo. A regra existe para não roubar o foco enquanto a pessoa digita; um botão de
+// limpar/refazer é um gesto explícito e devolve o foco ao primeiro campo.
+const FOCO_PERMITIDO_NO_CLIQUE = {
+  'dividir-combustivel-viagem': [{ id: 'limpar-exemplo', motivo: 'depois de limpar o exemplo, leva o cursor ao campo Distância para digitar os números próprios' }],
+};
+
+// Remove da fonte os handlers de clique permitidos (e confere que são mesmo handlers de clique desse botão).
+function semExcecoes(slug, js) {
+  let resto = js;
+  for (const { id, motivo } of FOCO_PERMITIDO_NO_CLIQUE[slug] ?? []) {
+    assert.ok(motivo, slug + ': exceção de foco para #' + id + ' sem motivo');
+    const re = new RegExp(String.raw`\$\('${id}'\)\.addEventListener\('click', \(\) => \{[\s\S]*?\n    \}\);`);
+    assert.match(resto, re, slug + ': handler de clique de #' + id + ' não encontrado');
+    resto = resto.replace(re, '');
+  }
+  return resto;
+}
+
 for (const slug of POR_TECLA) {
-  test(`fonte: ${slug} — calcula a cada tecla, então não rouba o foco`, () => {
+  test(`fonte: ${slug} — calcula a cada tecla, então não rouba o foco (salvo clique de botão listado)`, () => {
     const js = script(fonte(slug));
     assert.match(js, /addEventListener\('input'/);
-    assert.doesNotMatch(js, /\.focus\(\)/, `${slug}: não pode mover o foco durante a digitação`);
+    assert.doesNotMatch(semExcecoes(slug, js), /\.focus\(/, slug + ': não pode mover o foco durante a digitação');
   });
 }
+
+test('foco: a exceção do Limpar exemplo vale só no clique; um .focus() injetado em input/change reprova', () => {
+  const slug = 'dividir-combustivel-viagem';
+  const js = script(fonte(slug));
+  assert.match(js, /\$\('limpar-exemplo'\)\.addEventListener\('click'[\s\S]*?\.focus\(\)/, 'o Limpar exemplo deve focar o campo');
+  assert.doesNotMatch(semExcecoes(slug, js), /\.focus\(/);
+  for (const ev of ['input', 'change']) {
+    const injetado = js.replace("addEventListener('" + ev + "', () => { esconderLimpar();", "addEventListener('" + ev + "', () => { $(id).focus(); esconderLimpar();");
+    assert.notEqual(injetado, js, 'ponto de injeção não encontrado: ' + ev);
+    assert.match(semExcecoes(slug, injetado), /\.focus\(/, 'foco injetado em ' + ev + ' deveria ser detectado');
+  }
+});
 
 const distVaquinha = join(RAIZ, 'dist/calculadoras/vaquinha-presente/index.html');
 test('dist: vaquinha — <p id="saldo"> sempre no DOM, visível, vazio e com aria-live="polite"', { skip: existsSync(distVaquinha) ? false : 'dist/ não existe: rode npm run build antes' }, () => {
