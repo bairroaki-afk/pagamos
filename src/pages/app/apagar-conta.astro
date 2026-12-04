@@ -1,0 +1,64 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config';
+---
+<Base title="Apagar minha conta" description="Apague sua conta do app do Pagamos. Veja o que é apagado e o que continua nos grupos." app>
+  <a href="/app/" class="inline-flex min-h-[48px] items-center text-[16px] text-marca focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40">&larr; Meus grupos</a>
+  <h1 class="font-titulo text-2xl font-extrabold text-marca-escura">Apagar minha conta</h1>
+  <p class="mt-3 text-[16px] font-semibold text-slate-800">Esta ação não pode ser desfeita.</p>
+  <h2 class="mt-4 text-[18px] font-bold text-marca-escura">O que é apagado</h2>
+  <ul class="mt-2 list-disc space-y-1 pl-6 text-[16px] text-slate-700">
+    <li>Seu nome vira "Ex-membro" e seu e-mail é apagado.</li>
+    <li>Sua chave Pix é apagada.</li>
+    <li>As fotos de cupom que você enviou são apagadas.</li>
+    <li>Os convites que você criou e ninguém usou são apagados.</li>
+    <li>Você sai de todos os grupos.</li>
+  </ul>
+  <h2 class="mt-4 text-[18px] font-bold text-marca-escura">O que continua nos grupos</h2>
+  <ul class="mt-2 list-disc space-y-1 pl-6 text-[16px] text-slate-700">
+    <li>Os valores das despesas e as dívidas continuam, com o seu nome como "Ex-membro", para o grupo fechar a conta.</li>
+    <li>Se você é dono de um grupo, o papel passa ao membro mais antigo. Se não há mais ninguém, o grupo inteiro é apagado, com as despesas e as fotos.</li>
+  </ul>
+  <p class="mt-4 text-[16px] text-slate-700">
+    O pedido é executado na hora, assim que você confirmar. O Pagamos não recebe nem guarda dinheiro, então não há saldo a devolver.
+  </p>
+  <div id="tela" class="mt-5" aria-live="polite">
+    <form id="form" novalidate>
+      <label for="confirma" class="block text-[16px] font-semibold">Digite APAGAR para confirmar</label>
+      <input id="confirma" name="confirma" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" class="mt-2 block min-h-[48px] w-full rounded-xl border border-slate-300 px-4 text-[17px] focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40" aria-describedby="msg" />
+      <p id="msg" class="mt-2 min-h-[1.5rem] text-[16px] font-semibold text-red-700" role="alert"></p>
+      <button id="apagar" type="submit" disabled class="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-red-700 px-5 py-3 text-center text-[17px] font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40">Apagar minha conta</button>
+      <a href="/app/" class="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-center text-[17px] font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40">Cancelar</a>
+    </form>
+  </div>
+  <p class="mt-4 text-[16px] text-slate-600">Dúvida antes de apagar? Escreva para <a href={`mailto:${SITE.email}`} class="text-marca underline">{SITE.email}</a>.</p>
+  <script>
+    import { chamarApi, mostrarEstado, el, CLASSE_BOTAO } from '../../../app/lib/ui.js';
+
+    const tela = document.getElementById('tela')!;
+    const form = document.getElementById('form') as HTMLFormElement;
+    const campo = document.getElementById('confirma') as HTMLInputElement;
+    const botao = document.getElementById('apagar') as HTMLButtonElement;
+    const msg = document.getElementById('msg')!;
+    const confirmado = () => campo.value.trim() === 'APAGAR';
+    campo.addEventListener('input', () => { botao.disabled = !confirmado(); });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!confirmado()) return;
+      botao.disabled = true;
+      msg.textContent = '';
+      const r = await chamarApi('/api/conta', { method: 'DELETE' });
+      if (r.estado === 'teste_fechado') return mostrarEstado(tela, 'teste_fechado');
+      if (r.estado !== 'ok') {
+        msg.textContent = 'Não foi possível apagar a conta. Tente de novo ou fale com a gente: ' + 'contato@pagamos.com.br.';
+        botao.disabled = !confirmado();
+        return;
+      }
+      tela.replaceChildren(
+        el('p', { texto: 'Conta apagada. Obrigado por ter usado o Pagamos.', classe: 'text-[17px] font-semibold', attrs: { role: 'status' } }),
+        el('a', { texto: 'Ir para a página inicial', classe: CLASSE_BOTAO + ' mt-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40', attrs: { href: '/' } }),
+      );
+      setTimeout(() => { location.assign('/'); }, 3000);
+    });
+  </script>
+</Base>

@@ -37,6 +37,7 @@ import Base from '../../layouts/Base.astro';
       }
       tela.append(el('a', { texto: 'Minha chave Pix', classe: CLASSE_BOTAO_2 + ' mt-3', attrs: { href: '/app/chave-pix/' } }));
       tela.append(el('a', { texto: '+ Criar grupo', classe: CLASSE_BOTAO + ' mt-6', attrs: { href: '/app/novo-grupo/' } }));
+      tela.append(el('a', { texto: 'Apagar minha conta', classe: 'mt-4 inline-flex min-h-[48px] items-center text-[16px] text-slate-600 underline focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40', attrs: { href: '/app/apagar-conta/' } }));
     }
     carregar();
   </script>
