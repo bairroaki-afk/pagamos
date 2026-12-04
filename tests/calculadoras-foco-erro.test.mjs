@@ -14,7 +14,7 @@ const script = (s) => s.slice(s.lastIndexOf('<script'));
 
 // Como cada calculadora dispara o cálculo: por botão/submit (pode focar) ou a cada tecla (não pode).
 const POR_BOTAO = ['amigo-secreto', 'das-atrasado', 'desconto-multa', 'ipva-a-vista-ou-parcelado'];
-const POR_TECLA = ['racha-conta', 'vaquinha-presente', 'dividir-aluguel', 'acerto-de-contas'];
+const POR_TECLA = ['racha-conta', 'vaquinha-presente', 'dividir-aluguel', 'acerto-de-contas', 'dividir-combustivel-viagem'];
 
 test('contrato: toda calculadora está classificada (botão/submit ou a cada tecla)', () => {
   assert.deepEqual([...POR_BOTAO, ...POR_TECLA].sort(), [...CALCULADORAS].sort());

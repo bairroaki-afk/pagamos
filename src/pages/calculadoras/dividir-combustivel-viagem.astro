@@ -1,0 +1,291 @@
+---
+import Base from '../../layouts/Base.astro';
+import Anuncio from '../../components/Anuncio.astro';
+import OutrasCalculadoras from '../../components/OutrasCalculadoras.astro';
+import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
+import { AUTOR } from '../../config';
+
+const faq = [
+  {
+    q: 'Como calcular quanto cada um paga na gasolina da viagem?',
+    a: 'Divida a distância pelo consumo do carro (km por litro) para achar os litros, multiplique pelo preço do litro e some pedágios e estacionamento. O total é dividido entre as pessoas. A calculadora faz essa conta com os números que você digitar.',
+  },
+  {
+    q: 'De onde tiro o consumo do carro em km/l?',
+    a: 'Do manual, do painel do carro ou da sua própria média: encha o tanque, zere o hodômetro parcial, rode até abastecer de novo e divida os km rodados pelos litros colocados. O Pagamos não sugere um consumo, porque cada carro e cada trajeto são diferentes.',
+  },
+  {
+    q: 'O motorista deve pagar a gasolina também?',
+    a: 'Quem combina é o grupo. Em carona, é comum o motorista não pagar e o custo ser dividido só entre os passageiros: marque a opção "O motorista não paga". Se todos dividem, deixe a opção desmarcada.',
+  },
+  {
+    q: 'Como ficam os centavos que sobram?',
+    a: 'Quando o valor não divide exato, os centavos que sobram vão um a um para as primeiras pessoas da lista. Assim R$ 100,01 entre 3 pessoas fica R$ 33,34, R$ 33,34 e R$ 33,33, e a soma das partes é sempre o total.',
+  },
+  {
+    q: 'O resultado é exato?',
+    a: 'É uma estimativa. O consumo real varia com trânsito, carga, velocidade, relevo e ar-condicionado, e o preço do litro muda de posto para posto. Confira o gasto real no abastecimento e use a calculadora de novo com os valores reais, se quiser acertar depois.',
+  },
+  {
+    q: 'Meus dados ficam salvos ou são enviados para algum lugar?',
+    a: 'Não. O cálculo acontece no seu navegador, nada é enviado a servidor e nada é guardado. A mensagem para o WhatsApp não leva nome nem telefone, só os números do cálculo.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+<Base
+  title="Dividir combustível da viagem: quanto cada um paga"
+  description="Calcule o racha da gasolina da viagem ou da carona: litros, pedágios, motorista que não paga e valor por pessoa com centavos certos."
+  jsonLd={jsonLd}
+>
+  <p class="text-sm text-slate-600"><a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> / Dividir combustível da viagem</p>
+  <h1 class="mt-1 text-[28px] font-extrabold leading-tight text-slate-900">Dividir combustível da viagem: quanto cada um paga</h1>
+  <p class="mt-3 text-slate-700">
+    Para dividir a gasolina da viagem, divida a distância pelo consumo do carro para achar os litros, multiplique pelo preço do litro, some pedágios e estacionamento e divida o total entre as pessoas.
+    A calculadora abaixo faz a conta com os números que você informar, acerta os centavos e deixa o texto pronto para o grupo.
+  </p>
+  <p class="mt-1 text-sm text-slate-600">Por {AUTOR.nome}</p>
+
+  <section id="combustivel" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora para dividir o combustível da viagem">
+    <label for="distancia" class="block text-[15px] font-semibold text-slate-800">Distância da viagem (km)</label>
+    <input id="distancia" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 320" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+    <label class="mt-2 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-slate-800">
+      <input id="idavolta" type="checkbox" class="h-6 w-6 rounded border-slate-400" />
+      <span>Dobrar para ida e volta</span>
+    </label>
+
+    <label for="consumo" class="mt-3 block text-[15px] font-semibold text-slate-800">Consumo do carro (km por litro)</label>
+    <input id="consumo" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 11" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <label for="preco" class="mt-4 block text-[15px] font-semibold text-slate-800">Preço do litro (R$)</label>
+    <input id="preco" type="text" inputmode="decimal" autocomplete="off" placeholder="Digite o preço do posto" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <label for="extras" class="mt-4 block text-[15px] font-semibold text-slate-800">Pedágios e estacionamento, se houver (R$)</label>
+    <input id="extras" type="text" inputmode="decimal" autocomplete="off" placeholder="Opcional" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <div class="mt-4">
+      <p id="rotulo-pessoas" class="text-[15px] font-semibold text-slate-800">Quantas pessoas vão no carro, contando o motorista?</p>
+      <div class="mt-1 flex items-center gap-3">
+        <button type="button" id="menos" aria-label="Menos uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">−</button>
+        <output id="qtd" aria-labelledby="rotulo-pessoas" class="min-w-[3ch] text-center font-titulo text-2xl font-bold text-slate-900">4</output>
+        <button type="button" id="mais" aria-label="Mais uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca">+</button>
+      </div>
+    </div>
+    <label class="mt-2 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-slate-800">
+      <input id="motorista" type="checkbox" class="h-6 w-6 rounded border-slate-400" />
+      <span>O motorista não paga (divide só entre os passageiros)</span>
+    </label>
+
+    <div id="erro" aria-live="polite" class="rounded-xl text-[15px] text-red-800"></div>
+
+    <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <p id="dica" class="text-[15px] text-slate-600">Preencha distância, consumo e preço do litro para ver quanto cada pessoa paga.</p>
+      <div id="saida" hidden>
+        <p class="text-sm text-slate-600">Cada pessoa paga</p>
+        <p id="destaque" class="font-titulo text-3xl font-extrabold text-slate-900"></p>
+        <ul id="partes" class="mt-2 divide-y divide-slate-100"></ul>
+        <p id="totais" class="mt-3 border-t border-slate-200 pt-3 text-[15px] text-slate-700"></p>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-2">
+      <button type="button" id="copiar" disabled class="min-h-[48px] w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-marca focus-visible:ring-offset-2 rounded-xl bg-cta px-4 text-base font-bold text-white hover:bg-cta-escura disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">Copiar texto para o WhatsApp</button>
+      <p id="copiado" role="status" class="min-h-[1.25rem] text-center text-sm text-cta-escura"></p>
+    </div>
+    <p class="mt-3 text-sm text-slate-700">É uma estimativa: o consumo real varia com trânsito, carga e ar-condicionado. Confira os valores antes de cobrar. Nada do que você digita sai do seu celular.</p>
+  </section>
+  <ParceiroCalculadora calculadora="dividir-combustivel-viagem" />
+  <Anuncio posicao="meio" aguardarResultado />
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Como a conta do combustível é feita</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-6 text-slate-700">
+      <li>Se marcou ida e volta, a distância é dobrada.</li>
+      <li>Litros estimados = distância dividida pelo consumo do carro (km por litro).</li>
+      <li>Custo do combustível = litros vezes o preço do litro, arredondado ao centavo.</li>
+      <li>Soma pedágios e estacionamento, se você preencheu.</li>
+      <li>Divide o total entre as pessoas, ou só entre os passageiros se o motorista não paga. Os centavos que sobram vão um a um para as primeiras pessoas.</li>
+    </ol>
+    <p class="mt-3 text-slate-700">
+      Exemplo com números inventados só para ilustrar: 200 km, carro que faz 10 km por litro e litro a R$ 6,00 dão 20 litros e R$ 120,00. Em 4 pessoas, cada uma paga R$ 30,00; com o motorista fora, 3 passageiros pagam R$ 40,00 cada.
+    </p>
+    <h3 class="mt-6 font-titulo text-xl font-bold text-slate-900">Dicas para combinar o racha</h3>
+    <ul class="mt-2 list-disc space-y-2 pl-6 text-slate-700">
+      <li>Combine a regra antes de sair: quem paga o quê e se o motorista entra na divisão.</li>
+      <li>Use o consumo que você mesmo mede (km rodados por litro abastecido) e o preço do posto onde vai abastecer.</li>
+      <li>Pedágios e estacionamento variam por rodovia e por dia: confira o valor no trajeto e digite no campo próprio.</li>
+      <li>Desgaste do carro, seguro e depreciação não entram na conta. Se o grupo quiser dividir isso, some o valor no campo de pedágios e estacionamento.</li>
+      <li>Antes de fazer um Pix, confira o nome de quem recebe na tela do banco. Desconfie de pedido de pagamento fora do grupo combinado.</li>
+    </ul>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="mt-3 grid gap-2">
+      {faq.map((f) => (
+        <details class="rounded-xl border border-slate-200 bg-white">
+          <summary class="flex min-h-[48px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
+          <p class="px-4 pb-4 text-slate-700">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+  <Anuncio posicao="fim" />
+  <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
+
+  <OutrasCalculadoras atual="dividir-combustivel-viagem" />
+
+  <script>
+    import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
+    import { parseValor, parseNumero, formatarReais, dividirCombustivel, montarMensagem, RachaError, MAX_PESSOAS } from '../../lib/combustivel.js';
+
+    const $ = (id) => document.getElementById(id);
+    const estado = { n: 4 };
+    let textoMensagem = '';
+
+    function mostrarErro(msg) {
+      const e = $('erro');
+      e.textContent = msg || '';
+      // Sempre no DOM e visível (display:none que vira visível junto com o texto nem sempre é anunciado); vazio não ocupa altura.
+      ['mt-4', 'border', 'border-red-300', 'bg-red-50', 'p-3'].forEach((c) => e.classList.toggle(c, !!msg));
+    }
+
+    // O cálculo roda a cada tecla: só marca o campo com erro (aria-invalid), sem mover o foco.
+    function marcarCampo(el) {
+      document.querySelectorAll('[aria-invalid]').forEach((c) => { c.removeAttribute('aria-invalid'); c.removeAttribute('aria-describedby'); });
+      if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'erro'); }
+    }
+
+    function desenharPessoas() {
+      $('qtd').textContent = String(estado.n);
+      $('menos').disabled = estado.n <= 2;
+      $('mais').disabled = estado.n >= MAX_PESSOAS;
+      $('menos').classList.toggle('opacity-40', estado.n <= 2);
+      $('mais').classList.toggle('opacity-40', estado.n >= MAX_PESSOAS);
+    }
+
+    function mostrarResultado(r) {
+      $('dica').hidden = true;
+      $('saida').hidden = false;
+      const valores = r.partes.filter((p) => p.centavos > 0).map((p) => p.centavos);
+      const iguais = valores.every((v) => v === valores[0]);
+      $('destaque').textContent = iguais ? formatarReais(valores[0]) : `${formatarReais(Math.min(...valores))} a ${formatarReais(Math.max(...valores))}`;
+      const ul = $('partes');
+      ul.textContent = '';
+      r.partes.forEach((p) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-baseline justify-between gap-3 py-2';
+        const n = document.createElement('span');
+        n.className = 'min-w-0 truncate text-slate-800';
+        n.textContent = p.centavos === 0 ? `${p.rotulo} (não paga)` : p.rotulo;
+        const v = document.createElement('span');
+        v.className = 'font-titulo text-lg font-bold text-slate-900';
+        v.textContent = formatarReais(p.centavos);
+        li.append(n, v);
+        ul.append(li);
+      });
+      const litros = String(r.litros).replace('.', ',');
+      $('totais').textContent = r.extras > 0
+        ? `${litros} L estimados: combustível ${formatarReais(r.combustivel)} + pedágios e estacionamento ${formatarReais(r.extras)} = ${formatarReais(r.total)}`
+        : `${litros} L estimados: total ${formatarReais(r.total)}`;
+      textoMensagem = montarMensagem({ resultado: r, formatar: formatarReais });
+      $('copiar').disabled = false;
+      avisarCalculoValido();
+    }
+
+    function limparResultado(dica) {
+      $('saida').hidden = true;
+      $('dica').hidden = false;
+      $('dica').textContent = dica;
+      textoMensagem = '';
+      $('copiar').disabled = true;
+    }
+
+    const DICA = 'Preencha distância, consumo e preço do litro para ver quanto cada pessoa paga.';
+
+    function calcular() {
+      $('copiado').textContent = '';
+      mostrarErro('');
+      marcarCampo(null);
+      let campoErro = null;
+      const ler = (el, rotulo, fn) => {
+        campoErro = el;
+        try { return fn(el.value, rotulo); } catch (e) {
+          if (e instanceof RachaError && !e.message.startsWith(rotulo)) throw new RachaError(`${rotulo}: ${e.message}`);
+          throw e;
+        }
+      };
+      try {
+        if (!$('distancia').value.trim() || !$('consumo').value.trim() || !$('preco').value.trim()) {
+          // Só avisa de campo inválido quando o que já foi digitado está errado; campo vazio é só dica.
+          for (const [id, rot, fn] of [['distancia', 'Distância', parseNumero], ['consumo', 'Consumo do carro', parseNumero], ['preco', 'Preço do litro', parseValor]]) {
+            if ($(id).value.trim()) ler($(id), rot, fn);
+          }
+          campoErro = null;
+          const extrasTxt = $('extras').value.trim();
+          if (extrasTxt) ler($('extras'), 'Pedágios e estacionamento', parseValor);
+          campoErro = null;
+          return limparResultado(DICA);
+        }
+        const distanciaCent = ler($('distancia'), 'Distância', parseNumero);
+        const consumoCent = ler($('consumo'), 'Consumo do carro', parseNumero);
+        const precoLitroCentavos = ler($('preco'), 'Preço do litro', parseValor);
+        const extrasTxt = $('extras').value.trim();
+        const extrasCentavos = extrasTxt ? ler($('extras'), 'Pedágios e estacionamento', parseValor) : 0;
+        campoErro = null; // erros daqui em diante são do cálculo, não de um campo
+        mostrarResultado(dividirCombustivel({
+          distanciaCent, consumoCent, precoLitroCentavos, extrasCentavos,
+          pessoas: estado.n, motoristaNaoPaga: $('motorista').checked, idaVolta: $('idavolta').checked,
+        }));
+      } catch (e) {
+        if (!(e instanceof RachaError)) throw e;
+        limparResultado('Corrija o campo indicado acima para ver o resultado.');
+        mostrarErro(e.message);
+        marcarCampo(campoErro);
+      }
+    }
+
+    function mudarPessoas(delta) {
+      const n = Math.min(MAX_PESSOAS, Math.max(2, estado.n + delta));
+      if (n === estado.n) return;
+      estado.n = n;
+      desenharPessoas();
+      calcular();
+    }
+
+    $('menos').addEventListener('click', () => mudarPessoas(-1));
+    $('mais').addEventListener('click', () => mudarPessoas(1));
+    for (const id of ['distancia', 'consumo', 'preco', 'extras']) $(id).addEventListener('input', calcular);
+    for (const id of ['idavolta', 'motorista']) $(id).addEventListener('change', calcular);
+
+    $('copiar').addEventListener('click', async () => {
+      if (!textoMensagem) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(textoMensagem);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = textoMensagem;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      $('copiado').textContent = ok ? 'Texto copiado. É só colar no WhatsApp.' : 'Não deu para copiar. Selecione e copie o resultado acima.';
+    });
+
+    desenharPessoas();
+    calcular();
+  </script>
+</Base>

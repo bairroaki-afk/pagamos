@@ -97,7 +97,7 @@ const jsonLd = [
       </dl>
       <p class="mt-3 text-sm text-slate-700">Referência de cálculo. Confira o valor na notificação antes de pagar. Nada do que você digita sai do seu aparelho nem é guardado.</p>
     </div>
-    <p id="erro" class="mt-3 text-sm font-medium text-rose-700" role="alert" hidden>Digite um valor válido, como 293,47.</p>
+    <p id="erro" class="text-sm font-medium text-rose-700" role="alert"></p>
   </section>
   <ParceiroCalculadora calculadora="desconto-multa" />
   <Anuncio posicao="meio" aguardarResultado />
@@ -167,6 +167,12 @@ const jsonLd = [
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
   const tipo = $('tipo'), fator = $('fator'), valor = $('valor');
 
+  // Região viva sempre no DOM e visível (hidden/display:none que vira visível junto com o texto nem sempre é anunciado); vazia não ocupa altura.
+  function mostrarErro(msg: string) {
+    const e = $('erro');
+    e.textContent = msg;
+    e.classList.toggle('mt-3', !!msg);
+  }
   // Marca o campo com erro; o foco só vai até ele quando o cálculo foi pedido por submit (nunca enquanto a pessoa digita).
   function marcar(campo: HTMLInputElement | null, foco: boolean) {
     [fator, valor].forEach((c) => { if (c === campo) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); });
@@ -178,15 +184,15 @@ const jsonLd = [
     marcar(null, false);
     $('campo-valor').hidden = t !== 'outro';
     $('campo-fator').hidden = !(t in VALOR_NATUREZA);
-    $('erro').hidden = true;
+    mostrarErro('');
     let centavos: number | null = null;
     if (t in VALOR_NATUREZA) {
       const f = Number(fator.value);
       centavos = Number.isSafeInteger(f) && f >= 1 && f <= 1000 ? valorPorNatureza(t, f) : null;
-      if (centavos === null) { $('erro').textContent = 'Digite um fator inteiro, de 1 a 1000.'; $('erro').hidden = false; marcar(fator, foco); }
+      if (centavos === null) { mostrarErro('Digite um fator inteiro, de 1 a 1000.'); marcar(fator, foco); }
     } else if (t === 'outro' && valor.value.trim()) {
       centavos = parseReais(valor.value);
-      if (centavos === null) { $('erro').textContent = 'Digite um valor válido, como 293,47.'; $('erro').hidden = false; marcar(valor, foco); }
+      if (centavos === null) { mostrarErro('Digite um valor válido, como 293,47.'); marcar(valor, foco); }
     }
     if (centavos === null) { $('resultado').hidden = true; return; }
     const r = calcular(centavos);

@@ -8,6 +8,7 @@ export const INFO_CALCULADORAS = {
   'acerto-de-contas': { titulo: 'Acerto de contas', descricao: 'Mostra quem deve a quem depois de gastos feitos por várias pessoas.', tema: 'dividir' },
   'vaquinha-presente': { titulo: 'Vaquinha de presente', descricao: 'Calcula quanto cada pessoa coloca para juntar o valor de um presente.', tema: 'dividir' },
   'dividir-aluguel': { titulo: 'Dividir aluguel', descricao: 'Divide aluguel e contas da casa entre moradores, igual ou pelo tamanho do quarto, com peso extra opcional para suíte.', tema: 'dividir' },
+  'dividir-combustivel-viagem': { titulo: 'Dividir combustível da viagem', descricao: 'Divide a gasolina, os pedágios e o estacionamento da viagem ou da carona entre as pessoas do carro.', tema: 'dividir' },
   'amigo-secreto': { titulo: 'Amigo secreto', descricao: 'Sorteia quem tira quem e gera uma mensagem para cada participante.', tema: 'dividir' },
   'das-atrasado': { titulo: 'DAS atrasado (MEI)', descricao: 'Estima multa e juros de uma guia do DAS paga com atraso.', tema: 'contas' },
   'desconto-multa': { titulo: 'Desconto de multa de trânsito', descricao: 'Mostra quanto fica uma multa de trânsito com 20% ou 40% de desconto.', tema: 'contas' },
