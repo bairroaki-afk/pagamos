@@ -39,7 +39,10 @@ export function parseNumero(texto, rotulo = 'valor') {
     inteiro = s.replace(/\./g, '');
   }
   if (!/^\d+$/.test(inteiro || '0') || !/^\d{0,2}$/.test(dec)) throw new RachaError(`${rotulo}: número inválido. Use no máximo 2 casas decimais.`);
-  const v = Number(inteiro || '0') * 100 + Number((dec + '00').slice(0, 2));
+  const semZeros = (inteiro || '0').replace(/^0+(?=\d)/, '');
+  if (semZeros.length > 12) throw new RachaError(`${rotulo}: passou do limite.`);
+  const v = Number(semZeros) * 100 + Number((dec + '00').slice(0, 2));
+  if (!Number.isSafeInteger(v)) throw new RachaError(`${rotulo}: passou do limite.`);
   if (v <= 0) throw new RachaError(`${rotulo}: precisa ser maior que zero.`);
   return v;
 }
