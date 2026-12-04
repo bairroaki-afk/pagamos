@@ -266,10 +266,12 @@ Convidado (sem cadastro): link do convite ─► 4b Entrada ─► 5 Grupo (vê 
 | - Os valores das despesas e as |
 |   dívidas continuam para o     |
 |   grupo fechar a conta.        |
-| - Conclusão em até 7 dias.     |
+| - Tudo é feito na hora.        |
 |                                |
-| Você é dono de 2 grupos. O     |
-| papel passa a outro membro.    |
+| Você é dono de 2 grupos. A     |
+| posse passa ao membro mais     |
+| antigo; grupo sem outros       |
+| membros é apagado.             |
 |                                |
 | Digite APAGAR para confirmar   |
 | [                          ]   |
@@ -280,12 +282,12 @@ Convidado (sem cadastro): link do convite ─► 4b Entrada ─► 5 Grupo (vê 
 ```
 - Botão de apagar só ativa com "APAGAR" digitado. Ação irreversível, dita sem rodeios.
 - **Vazio:** não se aplica.
-- **Erro:** "Não foi possível pedir a exclusão. Tente de novo ou fale com a gente." + link de contato. Depois do pedido: "Pedido recebido. Sua conta será apagada em até 7 dias." e logout.
+- **Erro:** "Não foi possível pedir a exclusão. Tente de novo ou fale com a gente." + link de contato. Depois do pedido: "Conta apagada. Obrigado por ter usado o Pagamos." e volta para a página inicial. A exclusão é executada na hora (sem prazo de espera). O bloco "Você é dono de N grupo(s)" vem de GET /api/grupos (papel "dono"); sem login (401) ele não aparece.
 
 ---
 
 ## Pendências e decisões para a rodada de servidor
 - Como o convidado sem conta volta ao grupo (cookie do aparelho x login Google opcional): definir na rota.
 - Recebedor "Ex-membro": rota deve permitir que o dono marque como pago.
-- Textos da Política de Privacidade devem refletir 12 meses para fotos e 7 dias para apagar conta.
+- Política de Privacidade (atualizada em 04/12/2026): 12 meses para fotos; apagar conta é na hora (o "7 dias" da reunião 02 foi trocado pela execução imediata do código).
 - Teste de usabilidade: 5 pessoas fazendo "criar grupo, convidar, lançar despesa, pagar" sem ajuda; medir toques e onde travam.

@@ -23,6 +23,7 @@ import { SITE } from '../../config';
     O pedido é executado na hora, assim que você confirmar. O Pagamos não recebe nem guarda dinheiro, então não há saldo a devolver.
   </p>
   <div id="tela" class="mt-5" aria-live="polite">
+    <p id="donos" hidden class="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[16px] font-semibold text-slate-800"></p>
     <form id="form" novalidate>
       <label for="confirma" class="block text-[16px] font-semibold">Digite APAGAR para confirmar</label>
       <input id="confirma" name="confirma" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" class="mt-2 block min-h-[48px] w-full rounded-xl border border-slate-300 px-4 text-[17px] focus:outline-none focus-visible:ring-4 focus-visible:ring-marca/40" aria-describedby="msg" />
@@ -41,6 +42,17 @@ import { SITE } from '../../config';
     const botao = document.getElementById('apagar') as HTMLButtonElement;
     const msg = document.getElementById('msg')!;
     const confirmado = () => campo.value.trim() === 'APAGAR';
+    // Dono de grupos: dados que a API já devolve. Sem login (401) ou erro, o aviso não aparece e a tela segue igual.
+    (async () => {
+      const r = await chamarApi('/api/grupos');
+      const lista = r.estado === 'ok' && Array.isArray(r.dados?.grupos) ? r.dados.grupos : null;
+      const n = lista ? lista.filter((g: { papel?: string }) => g.papel === 'dono').length : 0;
+      if (n < 1) return;
+      const aviso = document.getElementById('donos')!;
+      aviso.textContent = (n === 1 ? 'Você é dono de 1 grupo.' : `Você é dono de ${n} grupos.`) +
+        ' Em cada um, a posse passa ao membro mais antigo; se não há outros membros, o grupo é apagado, com as despesas e as fotos.';
+      aviso.hidden = false;
+    })();
     campo.addEventListener('input', () => { botao.disabled = !confirmado(); });
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();

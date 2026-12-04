@@ -5,7 +5,7 @@ import { SITE } from '../config';
 <Base title="Política de Privacidade" description="Como o Pagamos trata dados pessoais e cookies, incluindo publicidade do Google AdSense, conforme a LGPD.">
   <div class="prose prose-slate max-w-none prose-a:text-marca">
     <h1>Política de Privacidade</h1>
-    <p><em>Última atualização: 2 de dezembro de 2026.</em></p>
+    <p><em>Última atualização: 4 de dezembro de 2026.</em></p>
     <p>
       Esta política explica como o {SITE.name} ({SITE.url}) trata dados pessoais dos visitantes, de acordo com a
       Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).
@@ -49,30 +49,72 @@ import { SITE } from '../config';
       Você pode mudar a escolha a qualquer momento pelo link "Preferências de cookies", no rodapé.
     </p>
 
-    <h2>4. Compartilhamento</h2>
+    <h2>4. App do Pagamos (teste fechado)</h2>
+    <p>
+      O app em <a href="/app/">/app/</a> está em teste fechado, com convite. Ele serve para dividir despesas em grupo
+      e anotar quem já pagou quem. As regras abaixo valem só para quem usa o app.
+    </p>
+    <h3>Dados que o app guarda</h3>
+    <ul>
+      <li><strong>Conta:</strong> seu nome e o e-mail do login. Não pedimos CPF nem telefone.</li>
+      <li><strong>Chave Pix própria (opcional):</strong> só a sua, para montar o código de Pix Copia e Cola quando outra pessoa do grupo for te pagar. Nunca guardamos a chave de terceiros.</li>
+      <li><strong>Grupos e despesas:</strong> nome do grupo, quem faz parte, descrição e valor de cada despesa, quem pagou, como foi dividida e se cada parte está pendente ou paga.</li>
+      <li><strong>Fotos de cupom (opcional):</strong> só são enviadas se você quiser. Ficam em armazenamento privado, sem link público, e só quem está no grupo da despesa consegue ver.</li>
+    </ul>
+    <h3>O que o app não faz</h3>
+    <ul>
+      <li><strong>Não coleta localização</strong> na versão atual.</li>
+      <li><strong>Não recebe, guarda nem movimenta dinheiro.</strong> O Pagamos só registra quem deve quanto a quem. O Pix vai de pessoa para pessoa, pelo app do seu banco, e não temos saldo nem conta de custódia.</li>
+      <li>Não vende dados e não usa o conteúdo dos grupos para publicidade. As telas do app não carregam anúncios nem Google Analytics.</li>
+    </ul>
+    <h3>Apagar a conta</h3>
+    <p>
+      Você pode apagar sua conta a qualquer momento em <a href="/app/apagar-conta/">/app/apagar-conta/</a>. O pedido é
+      executado na hora, sem espera. Ao confirmar:
+    </p>
+    <ul>
+      <li>seu nome passa a aparecer como "Ex-membro" e seu e-mail é apagado;</li>
+      <li>sua chave Pix é apagada;</li>
+      <li>as fotos de cupom das despesas que você lançou são apagadas;</li>
+      <li>os convites que você criou e ninguém usou são apagados;</li>
+      <li>você sai de todos os grupos;</li>
+      <li>se você é dono de um grupo, o papel passa ao membro mais antigo; se não sobra ninguém, o grupo inteiro é apagado, com as despesas e as fotos.</li>
+    </ul>
+    <p>
+      Os valores das despesas e as divisões continuam nos grupos, com o seu nome como "Ex-membro", para que os
+      outros participantes consigam fechar a conta. Esses registros deixam de ter seu nome e seu e-mail.
+    </p>
+
+    <h2>5. Compartilhamento</h2>
     <p>
       Dados podem ser tratados por fornecedores que operam o site: Cloudflare (hospedagem e segurança) e Google
       (publicidade e estatísticas de busca). Esses fornecedores podem processar dados fora do Brasil, com
       salvaguardas previstas na LGPD. Também podemos compartilhar dados quando exigido por lei ou ordem judicial.
     </p>
 
-    <h2>5. Por quanto tempo guardamos</h2>
+    <h2>6. Por quanto tempo guardamos</h2>
     <p>
       Mensagens de contato são guardadas pelo tempo necessário para responder e por até 12 meses. Registros de
       acesso seguem os prazos dos fornecedores de hospedagem e o Marco Civil da Internet.
     </p>
+    <p>
+      No app, a foto de cupom sai na hora quando a despesa é apagada ou quando a conta (ou o grupo) é apagada. Nossa
+      meta é guardar cada foto por no máximo 12 meses; esse prazo será aplicado por rotina automática antes da
+      abertura do app ao público. As demais informações ficam enquanto a conta existir. Apagar a conta tem o efeito
+      descrito na seção 4.
+    </p>
 
-    <h2>6. Seus direitos</h2>
+    <h2>7. Seus direitos</h2>
     <p>
       Pela LGPD, você pode pedir confirmação de tratamento, acesso, correção, anonimização, eliminação e
       informações sobre compartilhamento dos seus dados, além de revogar consentimentos. Envie o pedido para
       <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
     </p>
 
-    <h2>7. Links externos</h2>
+    <h2>8. Links externos</h2>
     <p>Os guias têm links para sites oficiais e de terceiros. Não respondemos pelas práticas de privacidade desses sites.</p>
 
-    <h2>8. Alterações</h2>
+    <h2>9. Alterações</h2>
     <p>Esta política pode ser atualizada. A data no topo indica a versão em vigor.</p>
   </div>
 </Base>
