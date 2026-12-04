@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Anuncio from '../../components/Anuncio.astro';
+import OutrasCalculadoras from '../../components/OutrasCalculadoras.astro';
 import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
 import Dica from '../../components/mdx/Dica.astro';
 import { SITE, AUTOR } from '../../config';
@@ -178,6 +179,8 @@ const jsonLd = [
   <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
     Regras e valores mudam por estado e por ano. Antes de pagar, confira o valor e as datas no site da Sefaz do seu estado. O {SITE.name} não emite guias nem recebe pagamentos.
   </p>
+
+  <OutrasCalculadoras atual="ipva-a-vista-ou-parcelado" />
 </Base>
 
 <script>

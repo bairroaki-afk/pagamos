@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Anuncio from '../../components/Anuncio.astro';
+import OutrasCalculadoras from '../../components/OutrasCalculadoras.astro';
 import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
 import Dica from '../../components/mdx/Dica.astro';
 import { SITE, AUTOR } from '../../config';
@@ -155,6 +156,8 @@ const jsonLd = [
   <p class="mt-6 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
     Prazos, valores e regras mudam e variam conforme o órgão autuador. Antes de pagar, confira na notificação e no site oficial. O {SITE.name} não emite guias nem recebe pagamentos.
   </p>
+
+  <OutrasCalculadoras atual="desconto-multa" />
 </Base>
 
 <script>

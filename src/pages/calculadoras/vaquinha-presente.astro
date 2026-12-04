@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Anuncio from '../../components/Anuncio.astro';
+import OutrasCalculadoras from '../../components/OutrasCalculadoras.astro';
 import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
 import { AUTOR } from '../../config';
 
@@ -75,7 +76,7 @@ const jsonLd = [
       </div>
     </details>
 
-    <div id="erro" role="alert" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
+    <div id="erro" aria-live="polite" class="rounded-xl text-[15px] text-red-800"></div>
 
     <p id="saldo" aria-live="polite" class="min-h-0 rounded-xl text-[15px] font-semibold text-amber-900"></p>
 
@@ -133,6 +134,8 @@ const jsonLd = [
   <Anuncio posicao="fim" />
   <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
 
+  <OutrasCalculadoras atual="vaquinha-presente" />
+
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
     import { parseValor, formatarReais, dividirVaquinha, montarMensagem, saldoFixos, RachaError } from '../../lib/vaquinha.js';
@@ -147,7 +150,8 @@ const jsonLd = [
     function mostrarErro(msg) {
       const e = $('erro');
       e.textContent = msg || '';
-      e.classList.toggle('hidden', !msg);
+      // Sempre no DOM e visível (display:none que vira visível junto com o texto nem sempre é anunciado); vazio não ocupa altura.
+      ['mt-4', 'border', 'border-red-300', 'bg-red-50', 'p-3'].forEach((c) => e.classList.toggle(c, !!msg));
     }
 
     function mostrarSaldo(texto) {

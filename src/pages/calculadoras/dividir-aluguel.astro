@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Anuncio from '../../components/Anuncio.astro';
+import OutrasCalculadoras from '../../components/OutrasCalculadoras.astro';
 import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
 import { AUTOR } from '../../config';
 
@@ -159,6 +160,8 @@ const contas = [
   </section>
   <Anuncio posicao="fim" />
   <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
+
+  <OutrasCalculadoras atual="dividir-aluguel" />
 
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';

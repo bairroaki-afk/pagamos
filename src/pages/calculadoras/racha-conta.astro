@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Anuncio from '../../components/Anuncio.astro';
+import OutrasCalculadoras from '../../components/OutrasCalculadoras.astro';
 import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
 import { AUTOR } from '../../config';
 
@@ -82,7 +83,7 @@ const jsonLd = [
       </div>
     </details>
 
-    <div id="erro" role="alert" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
+    <div id="erro" aria-live="polite" class="rounded-xl text-[15px] text-red-800"></div>
 
     <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
       <p id="dica" class="text-[15px] text-slate-600">Digite o total da conta para ver quanto cada pessoa paga.</p>
@@ -117,6 +118,8 @@ const jsonLd = [
   <Anuncio posicao="fim" />
   <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
 
+  <OutrasCalculadoras atual="racha-conta" />
+
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
     import { parseValorCampo, formatarReais, dividirIgual, dividirPorItens, montarResumo, RachaError } from '../../lib/racha.js';
@@ -131,7 +134,8 @@ const jsonLd = [
     function mostrarErro(msg) {
       const e = $('erro');
       e.textContent = msg || '';
-      e.classList.toggle('hidden', !msg);
+      // Sempre no DOM e visível (display:none que vira visível junto com o texto nem sempre é anunciado); vazio não ocupa altura.
+      ['mt-4', 'border', 'border-red-300', 'bg-red-50', 'p-3'].forEach((c) => e.classList.toggle(c, !!msg));
     }
 
     // O cálculo roda a cada tecla: só marca o campo com erro (aria-invalid), sem mover o foco.

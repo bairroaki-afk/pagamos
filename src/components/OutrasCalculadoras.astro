@@ -1,0 +1,27 @@
+---
+// Bloco "Outras calculadoras" no fim de cada calculadora: 3 links internos, lidos de src/lib/calculadoras-info.js.
+// Fica DEPOIS do anúncio "fim", como última seção, para não parecer parte do anúncio. Sem imagens externas, sem anúncio, sem coleta.
+import { INFO_CALCULADORAS, escolherOutras } from '../lib/calculadoras-info.js';
+
+interface Props { atual: string }
+const { atual } = Astro.props;
+const itens = escolherOutras(atual).map((slug) => ({ slug, ...INFO_CALCULADORAS[slug] }));
+---
+{itens.length > 0 && (
+  <section class="mt-10" aria-labelledby="outras-calculadoras">
+    <h2 id="outras-calculadoras" class="font-titulo text-2xl font-bold text-slate-900">Outras calculadoras</h2>
+    <ul class="mt-3 grid gap-2">
+      {itens.map((c) => (
+        <li>
+          <a
+            href={`/calculadoras/${c.slug}/`}
+            class="block min-h-[48px] rounded-xl border border-slate-200 bg-white px-4 py-3 hover:bg-slate-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-marca focus-visible:ring-offset-2"
+          >
+            <span class="block font-semibold text-marca-escura">{c.titulo}</span>
+            <span class="block text-[15px] text-slate-700">{c.descricao}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
