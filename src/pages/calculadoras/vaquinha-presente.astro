@@ -1,0 +1,285 @@
+---
+import Base from '../../layouts/Base.astro';
+import Anuncio from '../../components/Anuncio.astro';
+import ParceiroCalculadora from '../../components/ParceiroCalculadora.astro';
+import { AUTOR } from '../../config';
+
+const faq = [
+  {
+    q: 'Como dividir a vaquinha quando alguém já deu um valor?',
+    a: 'Digite o valor combinado no campo "Já deu" da pessoa. Ela paga exatamente esse valor e o que falta para fechar o total é dividido em partes iguais entre quem ficou com o campo vazio.',
+  },
+  {
+    q: 'Embrulho e frete entram na conta?',
+    a: 'Entram se você preencher o campo "Embrulho ou frete". O valor é somado ao do presente e dividido junto. Se o presente já tem tudo incluído, deixe o campo vazio.',
+  },
+  {
+    q: 'Como ficam os centavos que sobram?',
+    a: 'Quando o valor não divide exato, os centavos que sobram vão um a um para as primeiras pessoas da lista. Assim, R$ 100,00 entre 3 pessoas fica R$ 33,34, R$ 33,33 e R$ 33,33, e a soma sempre fecha no total.',
+  },
+  {
+    q: 'O Pagamos recebe o dinheiro da vaquinha?',
+    a: 'Não. O Pagamos não recebe, guarda nem movimenta dinheiro: a calculadora só mostra quanto cada um paga. Quem organiza a vaquinha combina o Pix ou a forma de pagamento com o grupo, por fora.',
+  },
+  {
+    q: 'Meus dados ficam salvos ou são enviados para algum lugar?',
+    a: 'Não. O cálculo acontece no seu navegador, nada é enviado a servidor e nada é guardado. Ao fechar ou atualizar a página, os nomes e valores somem.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+<Base
+  title="Vaquinha de presente: quanto cada um paga"
+  description="Calcule a vaquinha do presente de professor, chefe ou amigo: quem já deu valor fixo, centavos certos e mensagem pronta. Nada sai do seu celular."
+  jsonLd={jsonLd}
+>
+  <p class="text-sm text-slate-600"><a href="/calculadoras/" class="hover:text-marca">Calculadoras</a> / Vaquinha de presente</p>
+  <h1 class="mt-1 text-[28px] font-extrabold leading-tight text-slate-900">Vaquinha de presente: quanto cada um paga</h1>
+  <p class="mt-3 text-slate-700">
+    Para saber quanto cada um paga na vaquinha, some o presente com o embrulho ou o frete, desconte o que alguém já combinou de dar e divida o resto em partes iguais.
+    A calculadora abaixo faz as contas, acerta os centavos e deixa a mensagem pronta para o grupo.
+  </p>
+  <p class="mt-1 text-sm text-slate-600">Por {AUTOR.nome}</p>
+
+  <section id="vaquinha" class="mt-5 rounded-2xl border border-slate-200 bg-fundo p-4 sm:p-5" aria-label="Calculadora de vaquinha de presente">
+    <label for="presente" class="block text-[15px] font-semibold text-slate-800">Valor do presente (R$)</label>
+    <input id="presente" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 180,00" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <label for="extra" class="mt-4 block text-[15px] font-semibold text-slate-800">Embrulho ou frete, se houver (R$)</label>
+    <input id="extra" type="text" inputmode="decimal" autocomplete="off" placeholder="Opcional" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-lg" />
+
+    <div class="mt-4">
+      <p id="rotulo-pessoas" class="text-[15px] font-semibold text-slate-800">Quantas pessoas vão contribuir?</p>
+      <div class="mt-1 flex items-center gap-3">
+        <button type="button" id="menos" aria-label="Menos uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">−</button>
+        <output id="qtd" aria-labelledby="rotulo-pessoas" class="min-w-[3ch] text-center font-titulo text-2xl font-bold text-slate-900">5</output>
+        <button type="button" id="mais" aria-label="Mais uma pessoa" class="h-12 w-12 rounded-xl border border-slate-300 bg-white text-2xl font-bold text-slate-800 hover:bg-slate-100">+</button>
+      </div>
+    </div>
+
+    <details class="mt-4 rounded-xl border border-slate-200 bg-white">
+      <summary class="flex min-h-[44px] cursor-pointer items-center px-3 text-[15px] font-semibold text-slate-800">Nomes, quem já deu um valor e Pix (opcional)</summary>
+      <div class="border-t border-slate-200 p-3">
+        <p class="text-sm text-slate-600">Escreva os nomes se quiser. Se alguém já combinou um valor, digite em "Já deu": essa pessoa paga só esse valor e o resto é dividido entre as demais.</p>
+        <ul id="lista-pessoas" class="mt-2 grid gap-2"></ul>
+        <label for="pix" class="mt-4 block text-[15px] font-semibold text-slate-800">Quem recebe o Pix (opcional)</label>
+        <p class="text-sm text-slate-600">Escreva como quiser que apareça na mensagem. Não digite dados que você não queira mostrar ao grupo.</p>
+        <input id="pix" type="text" maxlength="80" autocomplete="off" placeholder="Ex.: Fernanda, que fez a compra" class="mt-1 h-12 w-full rounded-xl border border-slate-300 bg-white px-3" />
+      </div>
+    </details>
+
+    <div id="erro" role="alert" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
+
+    <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+      <p id="dica" class="text-[15px] text-slate-600">Digite o valor do presente para ver quanto cada pessoa paga.</p>
+      <div id="saida" hidden>
+        <p class="text-sm text-slate-600">Cada pessoa paga</p>
+        <ul id="partes" class="mt-1 divide-y divide-slate-100"></ul>
+        <p id="totais" class="mt-3 border-t border-slate-200 pt-3 text-[15px] text-slate-700"></p>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-2">
+      <button type="button" id="copiar" disabled class="min-h-[48px] w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-marca focus-visible:ring-offset-2 rounded-xl bg-cta px-4 text-base font-bold text-white hover:bg-cta-escura disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">Copiar mensagem para o WhatsApp</button>
+      <p id="copiado" role="status" class="min-h-[1.25rem] text-center text-sm text-cta-escura"></p>
+      <button type="button" disabled aria-disabled="true" class="min-h-[48px] cursor-not-allowed rounded-xl border border-slate-300 bg-slate-100 px-4 text-[15px] font-semibold text-slate-600">Salvar este grupo no app (em breve)</button>
+    </div>
+    <p class="mt-3 text-sm text-slate-700">Ferramenta de cálculo: confira os valores antes de cobrar. Nada do que você digita sai do seu celular.</p>
+  </section>
+  <ParceiroCalculadora calculadora="vaquinha-presente" />
+  <Anuncio posicao="meio" aguardarResultado />
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Como a conta da vaquinha é feita</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-6 text-slate-700">
+      <li>Soma o valor do presente com o embrulho ou o frete, se você preencheu.</li>
+      <li>Subtrai o que as pessoas com valor combinado ("Já deu") vão pagar.</li>
+      <li>Divide o que sobrou em partes iguais entre quem não tem valor combinado.</li>
+      <li>Distribui os centavos que não dividem exato, um a um, começando pela primeira pessoa da lista.</li>
+    </ol>
+    <p class="mt-3 text-slate-700">
+      Exemplo: presente de R$ 100,00 com uma pessoa que já combinou R$ 40,00 e outras duas sem valor definido. O resto é R$ 60,00, e as duas pagam R$ 30,00 cada.
+    </p>
+    <h3 class="mt-6 font-titulo text-xl font-bold text-slate-900">Dicas para organizar a vaquinha</h3>
+    <ul class="mt-2 list-disc space-y-2 pl-6 text-slate-700">
+      <li>Defina uma pessoa para comprar o presente e receber os valores, e diga o nome dela na mensagem.</li>
+      <li>Confira o valor final com a nota ou o comprovante antes de cobrar, porque frete e embrulho às vezes mudam no fechamento.</li>
+      <li>Para presente de professor, chefe ou colega, avise que a contribuição é voluntária e combine um prazo para o grupo pagar.</li>
+      <li>Antes de fazer um Pix, confira o nome de quem recebe na tela do banco. Desconfie de pedido de pagamento fora do grupo combinado.</li>
+      <li>Valores sugeridos pelo grupo são combinados entre vocês: esta ferramenta não define quanto cada um deve dar, só divide o que vocês decidiram.</li>
+    </ul>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="font-titulo text-2xl font-bold text-slate-900">Perguntas frequentes</h2>
+    <div class="mt-3 grid gap-2">
+      {faq.map((f) => (
+        <details class="rounded-xl border border-slate-200 bg-white">
+          <summary class="flex min-h-[44px] cursor-pointer items-center px-4 py-2 font-semibold text-slate-800">{f.q}</summary>
+          <p class="px-4 pb-4 text-slate-700">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+  <Anuncio posicao="fim" />
+  <p class="mt-8 text-sm text-slate-600">O Pagamos não recebe nem movimenta dinheiro: esta ferramenta só calcula quanto cada um deve. O acerto entre vocês é feito por fora.</p>
+
+  <script>
+    import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
+    import { parseValor, formatarReais, dividirVaquinha, montarMensagem, RachaError } from '../../lib/vaquinha.js';
+
+    const $ = (id) => document.getElementById(id);
+    const MAX_PESSOAS = 30;
+    const estado = { n: 5, nomes: [], fixos: [] };
+    let textoMensagem = '';
+
+    const nomeDe = (i) => (estado.nomes[i] || '').trim() || `Pessoa ${i + 1}`;
+
+    function mostrarErro(msg) {
+      const e = $('erro');
+      e.textContent = msg || '';
+      e.classList.toggle('hidden', !msg);
+    }
+
+    function desenharPessoas() {
+      const ul = $('lista-pessoas');
+      ul.textContent = '';
+      for (let i = 0; i < estado.n; i++) {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-2';
+        const nome = document.createElement('input');
+        nome.type = 'text';
+        nome.maxLength = 30;
+        nome.placeholder = `Pessoa ${i + 1}`;
+        nome.value = estado.nomes[i] || '';
+        nome.setAttribute('aria-label', `Nome da pessoa ${i + 1}`);
+        nome.className = 'h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3';
+        nome.addEventListener('input', () => { estado.nomes[i] = nome.value; calcular(); });
+        const fixo = document.createElement('input');
+        fixo.type = 'text';
+        fixo.inputMode = 'decimal';
+        fixo.autocomplete = 'off';
+        fixo.placeholder = 'Já deu R$';
+        fixo.value = estado.fixos[i] || '';
+        fixo.setAttribute('aria-label', `Valor que a pessoa ${i + 1} já deu, em reais (opcional)`);
+        fixo.className = 'h-11 w-28 rounded-lg border border-slate-300 bg-white px-3';
+        fixo.addEventListener('input', () => { estado.fixos[i] = fixo.value; calcular(); });
+        li.append(nome, fixo);
+        ul.append(li);
+      }
+      $('qtd').textContent = String(estado.n);
+      $('menos').disabled = estado.n <= 1;
+      $('mais').disabled = estado.n >= MAX_PESSOAS;
+      $('menos').classList.toggle('opacity-40', estado.n <= 1);
+      $('mais').classList.toggle('opacity-40', estado.n >= MAX_PESSOAS);
+    }
+
+    function mostrarResultado(r) {
+      $('dica').hidden = true;
+      $('saida').hidden = false;
+      const ul = $('partes');
+      ul.textContent = '';
+      r.partes.forEach((p) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-baseline justify-between gap-3 py-2';
+        const n = document.createElement('span');
+        n.className = 'min-w-0 truncate text-slate-800';
+        n.textContent = p.fixo ? `${p.nome} (${p.centavos === 0 ? 'não paga' : 'já deu'})` : p.nome;
+        const v = document.createElement('span');
+        v.className = 'font-titulo text-lg font-bold text-slate-900';
+        v.textContent = formatarReais(p.centavos);
+        li.append(n, v);
+        ul.append(li);
+      });
+      $('totais').textContent = r.extra > 0
+        ? `Presente ${formatarReais(r.presente)} + embrulho/frete ${formatarReais(r.extra)} = ${formatarReais(r.total)}`
+        : `Total: ${formatarReais(r.total)}`;
+      textoMensagem = montarMensagem({ resultado: r, pixPara: $('pix').value });
+      $('copiar').disabled = false;
+      avisarCalculoValido();
+    }
+
+    function limparResultado(dica) {
+      $('saida').hidden = true;
+      $('dica').hidden = false;
+      $('dica').textContent = dica;
+      textoMensagem = '';
+      $('copiar').disabled = true;
+    }
+
+    // Diz qual campo está errado: o texto do erro de parseValor é genérico.
+    function valorDoCampo(texto, campo) {
+      try {
+        return parseValor(texto);
+      } catch (e) {
+        if (e instanceof RachaError) throw new RachaError(`${campo}: ${e.message}`);
+        throw e;
+      }
+    }
+
+    function calcular() {
+      $('copiado').textContent = '';
+      mostrarErro('');
+      try {
+        const txt = $('presente').value.trim();
+        if (!txt) return limparResultado('Digite o valor do presente para ver quanto cada pessoa paga.');
+        const presenteCentavos = valorDoCampo(txt, 'Valor do presente');
+        const extraTxt = $('extra').value.trim();
+        const extraCentavos = extraTxt ? valorDoCampo(extraTxt, 'Embrulho ou frete') : 0;
+        const pessoas = Array.from({ length: estado.n }, (_, i) => {
+          const f = (estado.fixos[i] || '').trim();
+          return { nome: nomeDe(i), fixoCentavos: f ? valorDoCampo(f, `Já deu (${nomeDe(i)})`) : null };
+        });
+        mostrarResultado(dividirVaquinha({ presenteCentavos, extraCentavos, pessoas }));
+      } catch (e) {
+        if (!(e instanceof RachaError)) throw e;
+        limparResultado('Corrija o campo indicado acima para ver o resultado.');
+        mostrarErro(e.message);
+      }
+    }
+
+    function mudarPessoas(delta) {
+      const n = Math.min(MAX_PESSOAS, Math.max(1, estado.n + delta));
+      if (n === estado.n) return;
+      estado.n = n;
+      desenharPessoas();
+      calcular();
+    }
+
+    $('menos').addEventListener('click', () => mudarPessoas(-1));
+    $('mais').addEventListener('click', () => mudarPessoas(1));
+    $('presente').addEventListener('input', calcular);
+    $('extra').addEventListener('input', calcular);
+    $('pix').addEventListener('input', calcular);
+
+    $('copiar').addEventListener('click', async () => {
+      if (!textoMensagem) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(textoMensagem);
+        ok = true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = textoMensagem;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+      }
+      $('copiado').textContent = ok ? 'Mensagem copiada. É só colar no WhatsApp.' : 'Não deu para copiar. Selecione e copie o resultado acima.';
+    });
+
+    desenharPessoas();
+    calcular();
+  </script>
+</Base>

@@ -1,0 +1,24 @@
+# Exemplo de configuração do Worker da rotina de fotos vencidas (Cron Trigger diário).
+# NÃO é um wrangler.toml real: nada foi criado na conta da Cloudflare. Quem cria é o Flávio:
+#   1. copie este arquivo para app/worker-fotos/wrangler.toml (o ID do D1 não é segredo, mas confira antes de commitar);
+#   2. troque <ID_DO_D1> pelo database_id do banco D1 que o Flávio criou no painel;
+#   3. confira o nome do bucket R2 (privado) e rode: npx wrangler deploy -c app/worker-fotos/wrangler.toml
+# Passo a passo completo em equipe/app/modelo-de-dados.md (seção "Rotina das fotos vencidas").
+
+name = "pagamos-fotos-vencidas"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# Todo dia às 06h UTC = 03h de Brasília.
+[triggers]
+crons = ["0 6 * * *"]
+
+# Os mesmos bindings do app (mesmo banco e mesmo bucket do projeto Pages).
+[[d1_databases]]
+binding = "DB"
+database_name = "pagamos-v1"
+database_id = "<ID_DO_D1>"
+
+[[r2_buckets]]
+binding = "FOTOS"
+bucket_name = "pagamos-fotos"

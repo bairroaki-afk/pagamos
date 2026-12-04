@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { EVENTO_CALCULO_VALIDO, avisarCalculoValido } from '../src/lib/anuncio-apos-calculo.js';
 
 const ler = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const CALCS = ['amigo-secreto', 'das-atrasado', 'desconto-multa', 'ipva-a-vista-ou-parcelado', 'racha-conta'];
+const CALCS = ['amigo-secreto', 'das-atrasado', 'desconto-multa', 'ipva-a-vista-ou-parcelado', 'racha-conta', 'vaquinha-presente'];
 
 test('grupo.astro: aviso role=status, Desfazer de 48px, foco no cartão, sem innerHTML', () => {
   const s = ler('src/pages/app/grupo.astro');

@@ -10,6 +10,7 @@ const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const PRINCIPAIS = [
   { calc: 'amigo-secreto', id: 'sortear' },
   { calc: 'racha-conta', id: 'copiar' },
+  { calc: 'vaquinha-presente', id: 'copiar' },
 ];
 const REQUISITOS = [
   [/min-h-\[48px\]|min-h-12(?:\s|$)|(?:^|\s)h-12(?:\s|$)/, 'altura mínima de 48 px (min-h-[48px])'],
