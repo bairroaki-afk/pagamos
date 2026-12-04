@@ -164,8 +164,15 @@ const jsonLd = [
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
   const tipo = $('tipo'), fator = $('fator'), valor = $('valor');
 
-  function atualizar() {
+  // Marca o campo com erro; o foco só vai até ele quando o cálculo foi pedido por submit (nunca enquanto a pessoa digita).
+  function marcar(campo: HTMLInputElement | null, foco: boolean) {
+    [fator, valor].forEach((c) => { if (c === campo) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); });
+    if (campo && foco) campo.focus();
+  }
+
+  function atualizar(foco = false) {
     const t = tipo.value;
+    marcar(null, false);
     $('campo-valor').hidden = t !== 'outro';
     $('campo-fator').hidden = !(t in VALOR_NATUREZA);
     $('erro').hidden = true;
@@ -173,10 +180,10 @@ const jsonLd = [
     if (t in VALOR_NATUREZA) {
       const f = Number(fator.value);
       centavos = Number.isSafeInteger(f) && f >= 1 && f <= 1000 ? valorPorNatureza(t, f) : null;
-      if (centavos === null) { $('erro').textContent = 'Digite um fator inteiro, de 1 a 1000.'; $('erro').hidden = false; }
+      if (centavos === null) { $('erro').textContent = 'Digite um fator inteiro, de 1 a 1000.'; $('erro').hidden = false; marcar(fator, foco); }
     } else if (t === 'outro' && valor.value.trim()) {
       centavos = parseReais(valor.value);
-      if (centavos === null) { $('erro').textContent = 'Digite um valor válido, como 293,47.'; $('erro').hidden = false; }
+      if (centavos === null) { $('erro').textContent = 'Digite um valor válido, como 293,47.'; $('erro').hidden = false; marcar(valor, foco); }
     }
     if (centavos === null) { $('resultado').hidden = true; return; }
     const r = calcular(centavos);
@@ -188,8 +195,8 @@ const jsonLd = [
     $('resultado').hidden = false;
     avisarCalculoValido();
   }
-  tipo.addEventListener('change', atualizar);
-  fator.addEventListener('input', atualizar);
-  valor.addEventListener('input', atualizar);
-  $('calc').addEventListener('submit', (e) => e.preventDefault());
+  tipo.addEventListener('change', () => atualizar());
+  fator.addEventListener('input', () => atualizar());
+  valor.addEventListener('input', () => atualizar());
+  $('calc').addEventListener('submit', (e) => { e.preventDefault(); atualizar(true); });
 </script>

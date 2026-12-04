@@ -77,7 +77,7 @@ const jsonLd = [
 
     <div id="erro" role="alert" class="mt-4 hidden rounded-xl border border-red-300 bg-red-50 p-3 text-[15px] text-red-800"></div>
 
-    <p id="saldo" aria-live="polite" class="mt-2 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-[15px] font-semibold text-amber-900"></p>
+    <p id="saldo" aria-live="polite" class="min-h-0 rounded-xl text-[15px] font-semibold text-amber-900"></p>
 
     <div id="resultado" aria-live="polite" class="mt-4 rounded-xl border border-slate-200 bg-white p-4">
       <p id="dica" class="text-[15px] text-slate-600">Digite o valor do presente para ver quanto cada pessoa paga.</p>
@@ -153,7 +153,9 @@ const jsonLd = [
     function mostrarSaldo(texto) {
       const e = $('saldo');
       e.textContent = texto || '';
-      e.classList.toggle('hidden', !texto);
+      // Sempre no DOM e visível (o leitor de tela anuncia a mudança); vazio não tem margem, borda nem padding, então não ocupa altura.
+      const cheio = ['mt-2', 'border', 'border-amber-300', 'bg-amber-50', 'p-3'];
+      cheio.forEach((c) => e.classList.toggle(c, !!texto));
     }
 
     function desenharPessoas() {
@@ -223,7 +225,16 @@ const jsonLd = [
     }
 
     // Diz qual campo está errado: o texto do erro de parseValor é genérico.
-    function valorDoCampo(texto, campo) {
+    // O cálculo roda a cada tecla: só marca o campo com erro (aria-invalid), sem mover o foco.
+    let campoErro = null;
+    function marcarCampo(el) {
+      document.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+      if (el) el.setAttribute('aria-invalid', 'true');
+    }
+    const campoFixo = (i) => $('lista-pessoas').children[i]?.querySelector('input:nth-of-type(2)') ?? null;
+
+    function valorDoCampo(texto, campo, el) {
+      campoErro = el;
       try {
         return parseValor(texto);
       } catch (e) {
@@ -236,23 +247,27 @@ const jsonLd = [
       $('copiado').textContent = '';
       mostrarErro('');
       mostrarSaldo('');
+      marcarCampo(null);
+      campoErro = null;
       let entrada = null;
       try {
         const txt = $('presente').value.trim();
         if (!txt) return limparResultado('Digite o valor do presente para ver quanto cada pessoa paga.');
-        const presenteCentavos = valorDoCampo(txt, 'Valor do presente');
+        const presenteCentavos = valorDoCampo(txt, 'Valor do presente', $('presente'));
         const extraTxt = $('extra').value.trim();
-        const extraCentavos = extraTxt ? valorDoCampo(extraTxt, 'Embrulho ou frete') : 0;
+        const extraCentavos = extraTxt ? valorDoCampo(extraTxt, 'Embrulho ou frete', $('extra')) : 0;
         const pessoas = Array.from({ length: estado.n }, (_, i) => {
           const f = (estado.fixos[i] || '').trim();
-          return { nome: nomeDe(i), fixoCentavos: f ? valorDoCampo(f, `Já deu (${nomeDe(i)})`) : null };
+          return { nome: nomeDe(i), fixoCentavos: f ? valorDoCampo(f, `Já deu (${nomeDe(i)})`, campoFixo(i)) : null };
         });
+        campoErro = null; // erros daqui em diante são da divisão, não de um campo
         entrada = { presenteCentavos, extraCentavos, pessoas };
         mostrarResultado(dividirVaquinha(entrada));
       } catch (e) {
         if (!(e instanceof RachaError)) throw e;
         limparResultado('Corrija o campo indicado acima para ver o resultado.');
         mostrarErro(e.message);
+        marcarCampo(campoErro);
         // Todos com valor fixo e a soma não fecha: mostra a diferença exata em centavos.
         const saldo = entrada && saldoFixos(entrada);
         if (saldo && saldo.tipo !== 'fecha') mostrarSaldo(saldo.texto);

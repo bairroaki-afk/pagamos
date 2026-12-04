@@ -187,21 +187,28 @@ const jsonLd = [
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
   const valor = $('valor'), desc = $('desc'), parc = $('parc'), rend = $('rend');
 
-  function erro(msg: string) { $('erro').textContent = msg; $('erro').hidden = false; $('resultado').hidden = true; }
+  const CAMPOS = [valor, desc, parc, rend];
+  // Marca o campo com erro; o foco só vai até ele quando o cálculo foi pedido por submit (nunca enquanto a pessoa digita).
+  function marcar(campo: HTMLInputElement | null, foco: boolean) {
+    CAMPOS.forEach((c) => { if (c === campo) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); });
+    if (campo && foco) campo.focus();
+  }
+  function erro(msg: string, campo: HTMLInputElement, foco: boolean) { $('erro').textContent = msg; $('erro').hidden = false; $('resultado').hidden = true; marcar(campo, foco); }
 
-  function atualizar() {
+  function atualizar(foco = false) {
     $('erro').hidden = true;
+    marcar(null, false);
     if (!valor.value.trim() || !desc.value.trim() || !parc.value.trim()) { $('resultado').hidden = true; return; }
     const v = parseReais(valor.value);
-    if (v === null || v === 0 || v > 100000000) return erro('Digite o valor do IPVA maior que zero e até 1.000.000,00, como 2.000,00.');
+    if (v === null || v === 0 || v > 100000000) return erro('Digite o valor do IPVA maior que zero e até 1.000.000,00, como 2.000,00.', valor, foco);
     const d = parsePercentual(desc.value);
-    if (d === null || d > 10000) return erro('Digite o desconto como 5 ou 7,5 (até 2 casas decimais, no máximo 100). Use 0 se não houver.');
+    if (d === null || d > 10000) return erro('Digite o desconto como 5 ou 7,5 (até 2 casas decimais, no máximo 100). Use 0 se não houver.', desc, foco);
     const n = parseParcelas(parc.value);
-    if (n === null) return erro('Digite o número de parcelas, de 1 a 12.');
+    if (n === null) return erro('Digite o número de parcelas, de 1 a 12.', parc, foco);
     let rc: number | null = null;
     if (rend.value.trim()) {
       rc = parsePercentual(rend.value);
-      if (rc === null || rc > 10000) return erro('Digite o rendimento mensal como 0,8 (até 2 casas decimais) ou deixe vazio.');
+      if (rc === null || rc > 10000) return erro('Digite o rendimento mensal como 0,8 (até 2 casas decimais) ou deixe vazio.', rend, foco);
     }
     const r = calcular({ valor: v, descontoCentesimos: d, parcelas: n, rendimentoCentesimos: rc });
     $('r-avista').textContent = formatarReais(r.aVista);
@@ -233,6 +240,6 @@ const jsonLd = [
     $('resultado').hidden = false;
     avisarCalculoValido();
   }
-  [valor, desc, parc, rend].forEach((el) => el.addEventListener('input', atualizar));
-  $('calc').addEventListener('submit', (e) => e.preventDefault());
+  [valor, desc, parc, rend].forEach((el) => el.addEventListener('input', () => atualizar()));
+  $('calc').addEventListener('submit', (e) => { e.preventDefault(); atualizar(true); });
 </script>

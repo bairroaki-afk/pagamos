@@ -184,17 +184,24 @@ const jsonLd = [
   const $ = (id: string) => document.getElementById(id) as HTMLElement & HTMLInputElement;
   const valor = $('valor'), venc = $('venc'), pag = $('pag'), selic = $('selic');
 
-  function erro(msg: string) { $('erro').textContent = msg; $('erro').hidden = false; $('resultado').hidden = true; }
+  const CAMPOS = [valor, venc, pag, selic];
+  // Marca o campo com erro; o foco só vai até ele quando o cálculo foi pedido por submit (nunca enquanto a pessoa digita).
+  function marcar(campo: HTMLInputElement | null, foco: boolean) {
+    CAMPOS.forEach((c) => { if (c === campo) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); });
+    if (campo && foco) campo.focus();
+  }
+  function erro(msg: string, campo: HTMLInputElement, foco: boolean) { $('erro').textContent = msg; $('erro').hidden = false; $('resultado').hidden = true; marcar(campo, foco); }
 
-  function atualizar() {
+  function atualizar(foco = false) {
     $('erro').hidden = true;
+    marcar(null, false);
     if (!valor.value.trim() || !venc.value || !pag.value) { $('resultado').hidden = true; return; }
     const v = parseReais(valor.value);
-    if (v === null || v === 0) return erro('Digite um valor maior que zero, como 80,00.');
+    if (v === null || v === 0) return erro('Digite um valor maior que zero, como 80,00.', valor, foco);
     let s: number | null = null;
     if (selic.value.trim()) {
       s = parsePercentual(selic.value);
-      if (s === null) return erro('Digite a Selic acumulada como 1,07 (até 2 casas decimais) ou deixe vazio.');
+      if (s === null) return erro('Digite a Selic acumulada como 1,07 (até 2 casas decimais) ou deixe vazio.', selic, foco);
     }
     const r = calcular({ valor: v, vencimento: venc.value, pagamento: pag.value, selicCentesimos: s });
     $('r-dias').textContent = String(r.dias);
@@ -215,6 +222,6 @@ const jsonLd = [
     $('resultado').hidden = false;
     avisarCalculoValido();
   }
-  [valor, venc, pag, selic].forEach((el) => el.addEventListener('input', atualizar));
-  $('calc').addEventListener('submit', (e) => e.preventDefault());
+  [valor, venc, pag, selic].forEach((el) => el.addEventListener('input', () => atualizar()));
+  $('calc').addEventListener('submit', (e) => { e.preventDefault(); atualizar(true); });
 </script>

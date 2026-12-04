@@ -134,6 +134,14 @@ const jsonLd = [
       e.classList.toggle('hidden', !msg);
     }
 
+    // O cálculo roda a cada tecla: só marca o campo com erro (aria-invalid), sem mover o foco.
+    let campoErro = null;
+    function marcarCampo(el) {
+      document.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+      if (el) el.setAttribute('aria-invalid', 'true');
+    }
+    const campoDoItem = (x) => document.querySelector(`[data-chips="${x.id}"]`)?.parentElement?.querySelector('input:nth-of-type(2)') ?? null;
+
     function lerTaxa() {
       const t = $('taxa').value.trim().replace(',', '.');
       if (t === '') return 0;
@@ -295,13 +303,19 @@ const jsonLd = [
     function calcular() {
       $('copiado').textContent = '';
       mostrarErro('');
+      marcarCampo(null);
+      campoErro = null;
       try {
         const pessoas = Array.from({ length: estado.n }, (_, i) => nomeDe(i));
+        campoErro = $('taxa');
         const taxaPercent = lerTaxa();
+        campoErro = null;
         if (estado.modo === 'igual') {
           const txt = $('total').value.trim();
           if (!txt) return limparResultado('Digite o total da conta para ver quanto cada pessoa paga.');
+          campoErro = $('total');
           const total = parseValorCampo(txt, 'Total da conta');
+          campoErro = null;
           const excluidos = [...estado.fora].filter((i) => i < estado.n);
           mostrarResultado(dividirIgual({ totalCentavos: total, pessoas, taxaPercent, excluidos }), taxaPercent);
         } else {
@@ -310,15 +324,17 @@ const jsonLd = [
           const nomeItem = (x) => x.nome.trim() || `${estado.itens.indexOf(x) + 1}`;
           const itens = usados.map((x, k) => ({
             nome: x.nome.trim() || `${estado.itens.indexOf(x) + 1}`,
-            valorCentavos: parseValorCampo(x.valor, `Valor do item ${nomeItem(x)}`),
+            valorCentavos: (campoErro = campoDoItem(x), parseValorCampo(x.valor, `Valor do item ${nomeItem(x)}`)),
             consumidores: [...x.cons].filter((i) => i < estado.n),
           }));
+          campoErro = null;
           mostrarResultado(dividirPorItens({ pessoas, itens, taxaPercent }), taxaPercent);
         }
       } catch (e) {
         if (!(e instanceof RachaError)) throw e;
         limparResultado('Corrija o campo indicado acima para ver o resultado.');
         mostrarErro(e.message);
+        marcarCampo(campoErro);
       }
     }
 

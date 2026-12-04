@@ -129,8 +129,8 @@ test('100 pessoas: soma exata', () => {
 test('página: erro de campo diz qual campo, e valor fixo zero não aparece como "já deu"', async () => {
   const { readFileSync } = await import('node:fs');
   const s = readFileSync(new URL('../src/pages/calculadoras/vaquinha-presente.astro', import.meta.url), 'utf8');
-  assert.ok(s.includes("valorDoCampo(txt, 'Valor do presente')"));
-  assert.ok(s.includes("valorDoCampo(extraTxt, 'Embrulho ou frete')"));
+  assert.ok(s.includes("valorDoCampo(txt, 'Valor do presente'"));
+  assert.ok(s.includes("valorDoCampo(extraTxt, 'Embrulho ou frete'"));
   assert.ok(s.includes('valorDoCampo(f, `Já deu'));
   assert.match(s, /'não paga'/);
   for (const v of ['txt', 'extraTxt', 'f']) assert.ok(!s.includes(`parseValor(${v})`), `parseValor(${v}) direto`);
@@ -166,5 +166,5 @@ test('página: a linha de saldo existe, não substitui o erro e só aparece com 
   const { readFileSync } = await import('node:fs');
   const s = readFileSync(new URL('../src/pages/calculadoras/vaquinha-presente.astro', import.meta.url), 'utf8');
   assert.match(s, /id="saldo"/);
-  assert.match(s, /mostrarErro\(e\.message\);\s*\/\/[^\n]*\n\s*const saldo = entrada && saldoFixos\(entrada\)/);
+  assert.match(s, /mostrarErro\(e\.message\);\s*marcarCampo\(campoErro\);\s*\/\/[^\n]*\n\s*const saldo = entrada && saldoFixos\(entrada\)/);
 });
