@@ -151,6 +151,20 @@ export function percentuaisDoImovel(partesCentavos) {
   });
 }
 
+/**
+ * Rótulo da % de cada morador, usado pela tela e pelo texto do WhatsApp (uma só fonte).
+ * Só existe no modo proporcional com mais de um morador; senão devolve null. Com comNome, vem como "Ana: 60% do aluguel".
+ * @returns {{decimos:number, texto:string, rotulo:string}[]|null}
+ */
+export function rotulosPercentuais(resultado, comNome = false) {
+  if (resultado.modo !== 'proporcional' || resultado.partes.length < 2) return null;
+  const de = resultado.imovelExtra > 0 ? 'do aluguel e condomínio/IPTU' : 'do aluguel';
+  return percentuaisDoImovel(resultado.partes.map((x) => x.imovel)).map((x, i) => ({
+    ...x,
+    rotulo: `${comNome ? `${resultado.partes[i].nome}: ` : ''}${x.texto} ${de}`,
+  }));
+}
+
 const m2 = (c) => `${String(Math.floor(c / 100))}${c % 100 ? ',' + String(c % 100).padStart(2, '0').replace(/0$/, '') : ''} m²`;
 
 /**
@@ -167,11 +181,11 @@ export function montarMensagem({ titulo = 'Aluguel e contas da casa', resultado 
   linhas.push(resultado.modo === 'proporcional' ? 'Aluguel dividido pelo tamanho do quarto; contas divididas igualmente.' : 'Tudo dividido igualmente.');
   linhas.push('');
   linhas.push('Quanto cada um paga:');
-  const pcts = resultado.modo === 'proporcional' && resultado.partes.length > 1 ? percentuaisDoImovel(resultado.partes.map((x) => x.imovel)) : null;
+  const pcts = rotulosPercentuais(resultado);
   resultado.partes.forEach((p, i) => {
     const det = [];
     if (resultado.modo === 'proporcional' && p.areaCentesimos) det.push(`quarto ${m2(p.areaCentesimos)}${p.suite ? ', suíte' : ''}`);
-    det.push(`imóvel ${formatarReais(p.imovel)}${pcts ? `, ${pcts[i].texto} ${resultado.imovelExtra > 0 ? 'do aluguel e condomínio/IPTU' : 'do aluguel'}` : ''}`);
+    det.push(`imóvel ${formatarReais(p.imovel)}${pcts ? `, ${pcts[i].rotulo}` : ''}`);
     if (resultado.contas > 0) det.push(`contas ${formatarReais(p.contas)}`);
     linhas.push(`${p.nome}: ${formatarReais(p.centavos)} (${det.join(', ')})`);
   });

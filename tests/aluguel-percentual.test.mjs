@@ -55,3 +55,34 @@ test('percentual: 30 moradores nunca chegam a 100%; morador com 0 m² é recusad
   assert.ok(p.every((x) => x.decimos < 1000));
   assert.throws(() => dividirAluguel({ aluguelCentavos: 1000, modo: 'proporcional', moradores: [{ areaCentesimos: 0 }, { areaCentesimos: 100 }] }));
 });
+
+// Rótulo único: tela e WhatsApp saem de rotulosPercentuais.
+import { readFileSync } from 'node:fs';
+import { rotulosPercentuais } from '../src/lib/aluguel.js';
+
+test('rótulo: mesma função alimenta tela e WhatsApp, cobrindo com e sem condomínio/IPTU', () => {
+  for (const imovelExtraCentavos of [0, 50000]) {
+    const r = dividirAluguel({ aluguelCentavos: 100000, imovelExtraCentavos, modo: 'proporcional', moradores: [{ nome: 'Ana', areaCentesimos: 1200 }, { nome: 'Beto', areaCentesimos: 800 }] });
+    const de = imovelExtraCentavos ? 'do aluguel e condomínio/IPTU' : 'do aluguel';
+    const msg = montarMensagem({ resultado: r });
+    const sem = rotulosPercentuais(r);
+    const com = rotulosPercentuais(r, true);
+    assert.equal(sem[0].rotulo, `60% ${de}`);
+    assert.equal(com[0].rotulo, `Ana: 60% ${de}`);
+    assert.ok(msg.includes(sem[0].rotulo) && msg.includes(sem[1].rotulo));
+  }
+  const igual = dividirAluguel({ aluguelCentavos: 100000, modo: 'igual', moradores: [{ nome: 'Ana' }, { nome: 'Beto' }] });
+  assert.equal(rotulosPercentuais(igual), null);
+  assert.ok(!montarMensagem({ resultado: igual }).includes('% do aluguel'));
+});
+
+test('rótulo: a página usa a função da lib e não monta o texto à mão; barra é decorativa', () => {
+  const pg = readFileSync(new URL('../src/pages/calculadoras/dividir-aluguel.astro', import.meta.url), 'utf8');
+  assert.match(pg, /rotulosPercentuais\(r, true\)/);
+  assert.match(pg, /pcts\[i\]\.rotulo/);
+  assert.doesNotMatch(pg, /do aluguel e condomínio\/IPTU'\s*:/);
+  assert.match(pg, /trilho\.setAttribute\('aria-hidden', 'true'\)/);
+  assert.match(pg, /barra\.style\.width/);
+  const lib = readFileSync(new URL('../src/lib/aluguel.js', import.meta.url), 'utf8');
+  assert.match(lib, /pcts\[i\]\.rotulo/);
+});

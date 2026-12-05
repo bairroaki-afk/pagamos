@@ -165,7 +165,7 @@ const contas = [
 
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
-    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, percentuaisDoImovel, RachaError } from '../../lib/aluguel.js';
+    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, rotulosPercentuais, RachaError } from '../../lib/aluguel.js';
 
     const $ = (id) => document.getElementById(id);
     const MAX_MORADORES = 30;
@@ -252,8 +252,7 @@ const contas = [
       $('saida').hidden = false;
       const ul = $('partes');
       ul.textContent = '';
-      const pcts = r.modo === 'proporcional' && r.partes.length > 1 ? percentuaisDoImovel(r.partes.map((x) => x.imovel)) : null;
-      const de = r.imovelExtra > 0 ? 'do aluguel e condomínio/IPTU' : 'do aluguel';
+      const pcts = rotulosPercentuais(r, true);
       r.partes.forEach((p, i) => {
         const li = document.createElement('li');
         li.className = 'py-2';
@@ -275,8 +274,15 @@ const contas = [
         if (pcts) {
           const pc = document.createElement('p');
           pc.className = 'text-sm text-slate-600';
-          pc.textContent = `${p.nome}: ${pcts[i].texto} ${de}`;
-          li.append(pc);
+          pc.textContent = pcts[i].rotulo;
+          const trilho = document.createElement('div');
+          trilho.className = 'mt-1 h-[8px] w-full overflow-hidden rounded-full bg-slate-200';
+          trilho.setAttribute('aria-hidden', 'true');
+          const barra = document.createElement('div');
+          barra.className = 'h-[8px] rounded-full bg-slate-500';
+          barra.style.width = `${pcts[i].decimos / 10}%`;
+          trilho.append(barra);
+          li.append(pc, trilho);
         }
         ul.append(li);
       });
