@@ -7,13 +7,14 @@
 //  - total = combustível + pedágios e estacionamento (opcional);
 //  - divide entre as pessoas (mínimo 2); com "motorista não paga", só entre os passageiros (pessoas - 1);
 //  - centavos que sobram vão 1 a 1 para as primeiras pessoas que pagam (mesma regra de racha.js): a soma das partes é o total.
-import { RachaError, MAX_CENTAVOS, repartir } from './racha.js';
+import { RachaError, MAX_CENTAVOS, repartir, formatarReais } from './racha.js';
 
 export { RachaError, parseValor, formatarReais } from './racha.js';
 
 export const MAX_PESSOAS = 30;
-const MAX_KM = 100000;
-const MAX_CONSUMO = 100;
+export const MAX_KM = 100000;
+export const MAX_CONSUMO = 100;
+export const MAX_PRECO_LITRO = 10000; // centavos (R$ 100,00)
 
 // Limite real do campo na mensagem de entrada gigante (mesmos limites e texto das mensagens de dividirCombustivel).
 function textoLimite(rotulo) {
@@ -66,7 +67,7 @@ export function dividirCombustivel({ distanciaCent, consumoCent, precoLitroCenta
   if (!Number.isInteger(consumoCent) || consumoCent <= 0) throw new RachaError('O consumo do carro precisa ser maior que zero.');
   if (consumoCent > MAX_CONSUMO * 100) throw new RachaError(`O consumo informado passou do limite de ${MAX_CONSUMO} km/l.`);
   if (!Number.isInteger(precoLitroCentavos) || precoLitroCentavos <= 0) throw new RachaError('O preço do litro precisa ser maior que zero.');
-  if (precoLitroCentavos > 10000) throw new RachaError('O preço do litro passou do limite de R$ 100,00.');
+  if (precoLitroCentavos > MAX_PRECO_LITRO) throw new RachaError(`O preço do litro passou do limite de ${formatarReais(MAX_PRECO_LITRO)}.`);
   if (!Number.isInteger(extrasCentavos) || extrasCentavos < 0) throw new RachaError('Pedágios e estacionamento precisam ser zero ou mais, em centavos inteiros.');
   if (!Number.isInteger(pessoas) || pessoas < 2) throw new RachaError('Informe pelo menos 2 pessoas.');
   if (pessoas > MAX_PESSOAS) throw new RachaError(`O limite é de ${MAX_PESSOAS} pessoas.`);
