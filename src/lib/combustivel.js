@@ -62,9 +62,9 @@ export function parseNumero(texto, rotulo = 'valor') {
  */
 export function dividirCombustivel({ distanciaCent, consumoCent, precoLitroCentavos, extrasCentavos = 0, pessoas, motoristaNaoPaga = false, idaVolta = false }) {
   if (!Number.isInteger(distanciaCent) || distanciaCent <= 0) throw new RachaError('A distância precisa ser maior que zero.');
-  if (distanciaCent > MAX_KM * 100) throw new RachaError('A distância passou do limite de 100.000 km.');
+  if (distanciaCent > MAX_KM * 100) throw new RachaError(`A distância passou do limite de ${MAX_KM.toLocaleString('pt-BR')} km.`);
   if (!Number.isInteger(consumoCent) || consumoCent <= 0) throw new RachaError('O consumo do carro precisa ser maior que zero.');
-  if (consumoCent > MAX_CONSUMO * 100) throw new RachaError('O consumo informado passou do limite de 100 km/l.');
+  if (consumoCent > MAX_CONSUMO * 100) throw new RachaError(`O consumo informado passou do limite de ${MAX_CONSUMO} km/l.`);
   if (!Number.isInteger(precoLitroCentavos) || precoLitroCentavos <= 0) throw new RachaError('O preço do litro precisa ser maior que zero.');
   if (precoLitroCentavos > 10000) throw new RachaError('O preço do litro passou do limite de R$ 100,00.');
   if (!Number.isInteger(extrasCentavos) || extrasCentavos < 0) throw new RachaError('Pedágios e estacionamento precisam ser zero ou mais, em centavos inteiros.');
