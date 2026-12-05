@@ -15,6 +15,13 @@ export const MAX_PESSOAS = 30;
 const MAX_KM = 100000;
 const MAX_CONSUMO = 100;
 
+// Limite real do campo na mensagem de entrada gigante (mesmos limites e texto das mensagens de dividirCombustivel).
+function textoLimite(rotulo) {
+  if (/consumo/i.test(rotulo)) return `${rotulo}: passou do limite de ${MAX_CONSUMO} km/l.`;
+  if (/dist/i.test(rotulo)) return `${rotulo}: passou do limite de ${MAX_KM.toLocaleString('pt-BR')} km.`;
+  return `${rotulo}: passou do limite.`;
+}
+
 /**
  * Converte "1.234,5", "12,5", "12.5" ou "320" em centésimos (inteiro). Rejeita vazio, zero, negativo, letras e mais de 2 casas.
  * @param {string} texto
@@ -40,9 +47,9 @@ export function parseNumero(texto, rotulo = 'valor') {
   }
   if (!/^\d+$/.test(inteiro || '0') || !/^\d{0,2}$/.test(dec)) throw new RachaError(`${rotulo}: número inválido. Use no máximo 2 casas decimais.`);
   const semZeros = (inteiro || '0').replace(/^0+(?=\d)/, '');
-  if (semZeros.length > 12) throw new RachaError(`${rotulo}: passou do limite.`);
+  if (semZeros.length > 12) throw new RachaError(textoLimite(rotulo));
   const v = Number(semZeros) * 100 + Number((dec + '00').slice(0, 2));
-  if (!Number.isSafeInteger(v)) throw new RachaError(`${rotulo}: passou do limite.`);
+  if (!Number.isSafeInteger(v)) throw new RachaError(textoLimite(rotulo));
   if (v <= 0) throw new RachaError(`${rotulo}: precisa ser maior que zero.`);
   return v;
 }
