@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { MAX_NOME_GRUPO, AJUDA_NOME_GRUPO } from '../../../app/lib/ui.js';
 ---
 <Base title="Novo grupo" description="Crie um grupo para dividir contas no Pagamos." app>
   <a href="/app/" class="inline-flex min-h-[44px] items-center text-[16px] text-marca">&larr; Meus grupos</a>
@@ -7,8 +8,9 @@ import Base from '../../layouts/Base.astro';
   <div id="tela" class="mt-5" aria-live="polite">
     <form id="form" novalidate>
       <label for="nome" class="block text-[16px] font-semibold">Nome do grupo</label>
-      <input id="nome" name="nome" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Churrasco do Zé"
-        class="mt-2 block min-h-[48px] w-full rounded-xl border border-slate-300 px-4 text-[17px]" aria-describedby="erro" />
+      <input id="nome" name="nome" type="text" maxlength={MAX_NOME_GRUPO} autocomplete="off" enterkeyhint="done" placeholder="Ex.: Churrasco do Zé"
+        class="mt-2 block min-h-[48px] w-full rounded-xl border border-slate-300 px-4 text-[17px]" aria-describedby="ajuda-nome erro" />
+      <p id="ajuda-nome" class="mt-2 text-[15px] text-slate-600">{AJUDA_NOME_GRUPO}</p>
       <p id="erro" role="alert" class="mt-2 min-h-[1.5rem] text-[15px] font-medium text-red-700"></p>
       <button id="enviar" type="submit" class="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-cta px-5 py-3 text-[17px] font-bold text-white hover:opacity-90">Criar grupo</button>
     </form>

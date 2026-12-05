@@ -33,11 +33,16 @@ export function dataCurta(iso) {
   return m ? `${m[2]}/${m[1]}` : '';
 }
 
+/** Limite do nome do grupo na tela (o servidor aceita até 80; a tela é mais estrita). */
+export const MAX_NOME_GRUPO = 60;
+/** Texto de ajuda fixo sob o campo do nome, com o limite da constante. */
+export const AJUDA_NOME_GRUPO = `Até ${MAX_NOME_GRUPO} caracteres. Todo mundo do grupo vê esse nome.`;
+
 /** Valida o nome do grupo (mesmas mensagens da tela 3). Devolve { ok, nome } ou { ok:false, erro }. */
 export function validarNomeGrupo(entrada) {
   const nome = String(entrada ?? '').trim();
   if (!nome) return { ok: false, erro: 'Dê um nome ao grupo.' };
-  if (nome.length > 60) return { ok: false, erro: 'Use até 60 caracteres.' };
+  if (nome.length > MAX_NOME_GRUPO) return { ok: false, erro: `Use até ${MAX_NOME_GRUPO} caracteres.` };
   return { ok: true, nome };
 }
 
