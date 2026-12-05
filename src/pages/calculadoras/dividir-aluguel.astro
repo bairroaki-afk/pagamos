@@ -114,6 +114,7 @@ const contas = [
       <div id="saida" hidden>
         <p class="text-sm text-slate-600">Cada morador paga</p>
         <ul id="partes" class="mt-1 divide-y divide-slate-100"></ul>
+        <p id="aviso-pct" hidden class="mt-2 text-sm text-slate-600"></p>
         <p id="totais" class="mt-3 border-t border-slate-200 pt-3 text-[15px] text-slate-700"></p>
       </div>
     </div>
@@ -165,7 +166,7 @@ const contas = [
 
   <script>
     import { avisarCalculoValido } from '../../lib/anuncio-apos-calculo.js';
-    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, rotulosPercentuais, RachaError } from '../../lib/aluguel.js';
+    import { parseValorCampo, parseArea, parsePercentual, formatarReais, dividirAluguel, montarMensagem, rotulosPercentuais, avisoSomaPercentuais, RachaError } from '../../lib/aluguel.js';
 
     const $ = (id) => document.getElementById(id);
     const MAX_MORADORES = 30;
@@ -286,6 +287,9 @@ const contas = [
         }
         ul.append(li);
       });
+      const aviso = avisoSomaPercentuais(r);
+      $('aviso-pct').textContent = aviso ?? '';
+      $('aviso-pct').hidden = !aviso;
       const partes = [`Aluguel ${formatarReais(r.aluguel)}`];
       if (r.imovelExtra > 0) partes.push(`condomínio/IPTU ${formatarReais(r.imovelExtra)}`);
       if (r.contas > 0) partes.push(`contas ${formatarReais(r.contas)}`);
@@ -299,6 +303,7 @@ const contas = [
 
     function limparResultado(dica) {
       $('saida').hidden = true;
+      $('aviso-pct').hidden = true;
       $('dica').hidden = false;
       $('dica').textContent = dica;
       textoMensagem = '';

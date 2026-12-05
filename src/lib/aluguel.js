@@ -134,7 +134,7 @@ export function dividirAluguel({ aluguelCentavos, imovelExtraCentavos = 0, conta
 
 /**
  * Porcentagem do imóvel (aluguel + condomínio/IPTU) que cada pessoa paga, a partir das partes JÁ calculadas em centavos.
- * Máximo 1 casa decimal, vírgula pt-BR. A soma pode dar 99,9 ou 100,1 por causa do arredondamento.
+ * Máximo 1 casa decimal, vírgula pt-BR. A soma pode não dar exatamente 100 por causa do arredondamento (ver avisoSomaPercentuais).
  * Com mais de uma pessoa pagando parte, ninguém aparece com 100%; quem paga algo mas arredonda para 0 vira "menos de 0,1%".
  * @param {number[]} partesCentavos
  * @returns {{decimos:number, texto:string}[]} decimos = % x 10 (inteiro)
@@ -163,6 +163,27 @@ export function rotulosPercentuais(resultado, comNome = false) {
     ...x,
     rotulo: `${comNome ? `${resultado.partes[i].nome}: ` : ''}${x.texto} ${de}`,
   }));
+}
+
+/**
+ * A soma das % MOSTRADAS (já arredondadas, como na tela) fecha exatamente 100%? Função pura sobre o que rotulosPercentuais devolve.
+ * Sem % (modo igual, 1 morador): true, ou seja, nada a avisar. "menos de 0,1%" conta como 0 décimos, como aparece.
+ * @param {{decimos:number}[]|null} rotulos
+ * @returns {boolean}
+ */
+export function somaPercentuaisFechaCem(rotulos) {
+  if (!rotulos || rotulos.length === 0) return true;
+  return rotulos.reduce((a, x) => a + x.decimos, 0) === 1000;
+}
+
+export const AVISO_SOMA_PERCENTUAIS = 'A soma das porcentagens pode não dar exatamente 100% por causa do arredondamento. Os valores em reais fecham o total certinho.';
+
+/**
+ * Aviso curto sobre a soma das % só quando ela não fecha 100% (modo proporcional). Senão null. Não vai para o WhatsApp.
+ * @returns {string|null}
+ */
+export function avisoSomaPercentuais(resultado) {
+  return somaPercentuaisFechaCem(rotulosPercentuais(resultado)) ? null : AVISO_SOMA_PERCENTUAIS;
 }
 
 const m2 = (c) => `${String(Math.floor(c / 100))}${c % 100 ? ',' + String(c % 100).padStart(2, '0').replace(/0$/, '') : ''} m²`;

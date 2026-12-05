@@ -86,3 +86,31 @@ test('rótulo: a página usa a função da lib e não monta o texto à mão; bar
   const lib = readFileSync(new URL('../src/lib/aluguel.js', import.meta.url), 'utf8');
   assert.match(lib, /pcts\[i\]\.rotulo/);
 });
+
+test('aviso da soma das %: só aparece quando a soma mostrada não é 100%', async () => {
+  const { somaPercentuaisFechaCem, avisoSomaPercentuais, rotulosPercentuais, AVISO_SOMA_PERCENTUAIS } = await import('../src/lib/aluguel.js');
+  const prop = (areas) => dividirAluguel({ aluguelCentavos: 100000, modo: 'proporcional', moradores: areas.map((a) => ({ areaCentesimos: a })) });
+  // 3 iguais: 33,3 x 3 = 99,9 -> avisa
+  assert.equal(somaPercentuaisFechaCem(rotulosPercentuais(prop([1000, 1000, 1000]))), false);
+  assert.equal(avisoSomaPercentuais(prop([1000, 1000, 1000])), AVISO_SOMA_PERCENTUAIS);
+  // 60/40 fecha -> sem aviso
+  assert.equal(avisoSomaPercentuais(prop([1200, 800])), null);
+  // modo igual e 1 morador: nunca avisa
+  const igual = dividirAluguel({ aluguelCentavos: 100000, moradores: [{}, {}, {}] });
+  assert.equal(avisoSomaPercentuais(igual), null);
+  assert.equal(avisoSomaPercentuais(prop([1000])), null);
+  assert.equal(somaPercentuaisFechaCem(null), true);
+  // soma 100,1 também avisa; "menos de 0,1%" conta como 0
+  assert.equal(somaPercentuaisFechaCem([{ decimos: 334 }, { decimos: 334 }, { decimos: 333 }]), false);
+  assert.equal(somaPercentuaisFechaCem([{ decimos: 999 }, { decimos: 0 }]), false);
+  assert.equal(somaPercentuaisFechaCem([{ decimos: 600 }, { decimos: 400 }]), true);
+  // não vai para o WhatsApp
+  assert.ok(!montarMensagem({ resultado: prop([1000, 1000, 1000]) }).includes('arredondamento'));
+  // o texto não promete só 99,9/100,1: com muitos moradores a soma pode ser outra
+  assert.ok(!/99,9|100,1/.test(AVISO_SOMA_PERCENTUAIS));
+  const sete = prop(Array(7).fill(1000));
+  assert.equal(rotulosPercentuais(sete).reduce((a, x) => a + x.decimos, 0), 1001);
+  assert.equal(avisoSomaPercentuais(sete), AVISO_SOMA_PERCENTUAIS);
+  // os valores em reais fecham o total
+  for (const r of [prop([1000, 1000, 1000]), sete]) assert.equal(r.partes.reduce((a, x) => a + x.centavos, 0), r.total);
+});
