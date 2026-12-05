@@ -114,3 +114,49 @@ test('aviso da soma das %: só aparece quando a soma mostrada não é 100%', asy
   // os valores em reais fecham o total
   for (const r of [prop([1000, 1000, 1000]), sete]) assert.equal(r.partes.reduce((a, x) => a + x.centavos, 0), r.total);
 });
+
+// Contrato do aviso de soma das %: dentro da região viva (#resultado, aria-live) e fora da mensagem do WhatsApp.
+import { fileURLToPath } from 'node:url';
+import * as aluguelLib from '../src/lib/aluguel.js';
+
+const ASTRO = readFileSync(fileURLToPath(new URL('../src/pages/calculadoras/dividir-aluguel.astro', import.meta.url)), 'utf8');
+
+function fimDoDiv(texto, aberturaTag) {
+  const ini = texto.indexOf(aberturaTag);
+  assert.ok(ini >= 0, `não achei ${aberturaTag}`);
+  const re = /<div\b|<\/div>/g;
+  re.lastIndex = ini + 1;
+  let prof = 1;
+  let m;
+  while ((m = re.exec(texto))) {
+    prof += m[0] === '</div>' ? -1 : 1;
+    if (prof === 0) return { ini, fim: m.index + m[0].length };
+  }
+  assert.fail('div de #resultado sem fechamento');
+}
+
+test('contrato: #aviso-pct fica dentro de #resultado (aria-live)', () => {
+  const abre = ASTRO.match(/<div id="resultado"[^>]*>/);
+  assert.ok(abre, 'sem <div id="resultado">');
+  assert.match(abre[0], /aria-live="(polite|assertive)"/, '#resultado precisa ser região viva');
+  const { ini, fim } = fimDoDiv(ASTRO, abre[0]);
+  const pos = ASTRO.indexOf('id="aviso-pct"');
+  assert.ok(pos > ini && pos < fim, '#aviso-pct saiu de dentro de #resultado');
+  assert.equal(ASTRO.split('id="aviso-pct"').length - 1, 1, '#aviso-pct deve existir uma só vez');
+});
+
+test('contrato: texto do aviso (AVISO_*) não entra em montarMensagem (WhatsApp)', () => {
+  const avisos = Object.entries(aluguelLib).filter(([k, v]) => k.startsWith('AVISO_') && typeof v === 'string');
+  assert.ok(avisos.length >= 1, 'nenhuma constante AVISO_* exportada');
+  const fonte = aluguelLib.montarMensagem.toString();
+  assert.ok(!fonte.includes('avisoSomaPercentuais'), 'montarMensagem usa avisoSomaPercentuais');
+  for (const [nome, texto] of avisos) {
+    assert.ok(!fonte.includes(nome), `montarMensagem usa ${nome}`);
+    for (const area of [[1000, 1000, 1000], [1200, 800]]) {
+      for (const modo of ['proporcional', 'igual']) {
+        const r = aluguelLib.dividirAluguel({ aluguelCentavos: 100000, modo, moradores: area.map((a) => ({ nome: 'Ana', areaCentesimos: a })) });
+        assert.ok(!aluguelLib.montarMensagem({ resultado: r }).includes(texto), `mensagem contém o texto de ${nome}`);
+      }
+    }
+  }
+});
