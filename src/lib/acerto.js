@@ -14,8 +14,8 @@ export { RachaError, parseValor, parseValorCampo, formatarReais } from './racha.
 
 export const MAX_PESSOAS = 30;
 export const MAX_GASTOS = 100;
-const MAX_NOME = 30;
-const MAX_DESC = 40;
+export const MAX_NOME = 30;
+export const MAX_DESC = 40;
 
 const chave = (x) => x.toLocaleLowerCase('pt-BR');
 

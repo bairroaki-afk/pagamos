@@ -11,8 +11,8 @@ import { RachaError, MAX_CENTAVOS, repartir, formatarReais } from './racha.js';
 
 export { RachaError, parseValor, formatarReais } from './racha.js';
 
-const MAX_PESSOAS = 100;
-const MAX_NOME = 30;
+export const MAX_PESSOAS = 100;
+export const MAX_NOME = 30;
 
 /**
  * @param {{presenteCentavos:number, extraCentavos?:number, pessoas:{nome?:string, fixoCentavos?:number|null}[]}} p

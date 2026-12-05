@@ -16,10 +16,10 @@ import { RachaError, MAX_CENTAVOS, repartir, formatarReais } from './racha.js';
 
 export { RachaError, parseValor, parseValorCampo, formatarReais } from './racha.js';
 
-const MAX_MORADORES = 30;
-const MAX_NOME = 30;
-const MAX_AREA = 100000; // 1.000,00 m², em centésimos
-const MAX_BP = 10000; // 100,00%, em pontos-base (1% = 100)
+export const MAX_MORADORES = 30;
+export const MAX_NOME = 30;
+export const MAX_AREA = 100000; // 1.000,00 m², em centésimos
+export const MAX_BP = 10000; // 100,00%, em pontos-base (1% = 100)
 
 const decimal = /^\d+(?:[.,]\d{1,2})?$/;
 
