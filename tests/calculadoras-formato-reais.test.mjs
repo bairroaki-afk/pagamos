@@ -48,11 +48,8 @@ const EXCECOES_DEFINICAO = [
   // A própria fonte única: onde "R$ 1.234,56" é montado de propósito.
   { arquivo: 'src/lib/racha.js', linha: "return `${neg ? '-' : ''}R$ ${reais},${cent}`;", motivo: 'definição de formatarReais' },
 ];
-// Pendente de revisão do CEO: ocorrência real achada em 05/12 02h. Não alterada nesta tarefa.
-const PENDENTE_DE_REVISAO_DO_CEO = [
-  { arquivo: 'src/lib/multa.js', linha: "return `R$ ${String(r).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.')},${c}`;", motivo: 'multa.js tem formatarReais próprio (cópia da de racha.js), pendente de revisão do CEO' },
-];
-const EXCECOES = [...EXCECOES_DEFINICAO, ...PENDENTE_DE_REVISAO_DO_CEO];
+// A cópia de multa.js (achada em 05/12 02h) virou delegação a racha.js em 05/12 04h (decisão do CEO).
+const EXCECOES = [...EXCECOES_DEFINICAO];
 
 test('valor em reais só é montado por formatarReais (src/lib, src/pages/calculadoras e src/components)', () => {
   const pastas = [join(RAIZ, 'src', 'lib'), join(RAIZ, 'src', 'pages', 'calculadoras'), join(RAIZ, 'src', 'components')];

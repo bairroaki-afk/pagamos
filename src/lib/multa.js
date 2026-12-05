@@ -2,6 +2,8 @@
 // Fonte: CTB (Lei 9.503/1997), art. 258 (valores por natureza) e art. 284 (caput: pagar 80%; § 1º: pagar 60%).
 // Conferido em 02/12/2026 em https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm
 
+import { formatarReais as formatarReaisBase } from './racha.js';
+
 export class MultaError extends Error {}
 
 // Art. 258, incisos I a IV (redação da Lei 13.281/2016).
@@ -35,10 +37,9 @@ export function parseReais(texto) {
 }
 
 export function formatarReais(centavos) {
+  // Fonte única em racha.js; aqui fica só a trava de inteiro >= 0 da multa.
   inteiroNaoNegativo(centavos, 'centavos');
-  const r = Math.floor(centavos / 100);
-  const c = String(centavos % 100).padStart(2, '0');
-  return `R$ ${String(r).replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${c}`;
+  return formatarReaisBase(centavos);
 }
 
 // Valor base de uma natureza, multiplicado pelo fator (inteiro >= 1) quando a infração tem fator multiplicador.

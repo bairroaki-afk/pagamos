@@ -262,6 +262,8 @@ Convidado (sem cadastro): link do convite ─► 4b Entrada ─► 5 Grupo (vê 
 |   são apagados.                |
 | - As fotos de cupom que você   |
 |   enviou são apagadas.         |
+| - Os convites que você criou e |
+|   ninguém usou são apagados.   |
 | - Você sai de todos os grupos. |
 | - Os valores das despesas e as |
 |   dívidas continuam para o     |
@@ -282,7 +284,7 @@ Convidado (sem cadastro): link do convite ─► 4b Entrada ─► 5 Grupo (vê 
 ```
 - Botão de apagar só ativa com "APAGAR" digitado. Ação irreversível, dita sem rodeios.
 - **Vazio:** não se aplica.
-- **Erro:** "Não foi possível pedir a exclusão. Tente de novo ou fale com a gente." + link de contato. Depois do pedido: "Conta apagada. Obrigado por ter usado o Pagamos." e volta para a página inicial. A exclusão é executada na hora (sem prazo de espera). O bloco "Você é dono de N grupo(s)" vem de GET /api/grupos (papel "dono"); sem login (401) ele não aparece.
+- **Erro:** "Não foi possível pedir a exclusão. Tente de novo ou fale com a gente." + link de contato. Depois do pedido: "Conta apagada. Obrigado por ter usado o Pagamos." e volta para a página inicial. A exclusão é executada na hora (sem prazo de espera; não existe "7 dias"). Cada promessa desta tela é conferida em tests/apagar-conta-promessas.test.mjs. O bloco "Você é dono de N grupo(s)" vem de GET /api/grupos (papel "dono"); sem login (401) ele não aparece.
 
 ---
 

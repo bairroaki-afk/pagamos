@@ -40,12 +40,12 @@ Usa `repartir` de `src/lib/racha.js` (maior resto; sobra vai para quem aparece p
 |---|---|
 | Fotos de cupom | 12 meses; depois o objeto é apagado do R2 e `foto_chave` vira nulo. |
 | Localização (v1.1, quando existir) | 90 dias. |
-| Conta apagada a pedido | Em até 7 dias, anonimização completa. |
+| Conta apagada a pedido | Na hora, anonimização completa (alinhado em 05/12 ao serviço e à tela 10; teste `tests/apagar-conta-promessas.test.mjs`). |
 
 Falta implementar a rotina que apaga as fotos vencidas (job agendado). Fica para o ciclo do servidor.
 
 ## Quando alguém apaga a conta
-1. Em até 7 dias: `usuarios.nome` vira "Ex-membro", `email` vira nulo, `apagado_em` é preenchido. A linha do usuário fica (as despesas e divisões dele continuam apontando para ela).
+1. Na hora: `usuarios.nome` vira "Ex-membro", `email` vira nulo, `apagado_em` é preenchido. A linha do usuário fica (as despesas e divisões dele continuam apontando para ela).
 2. A chave Pix dele é apagada com `DELETE FROM chaves_pix` explícito. A cascata não dispara, porque a linha de `usuarios` é anonimizada e não apagada (apontado pela Qualidade em 02/12, 23h).
 3a. Pagamento pendente cujo recebedor virou "Ex-membro": o dono do grupo passa a poder marcar como pago (decisão do CEO em 02/12, 23h; implementar na rota).
 3b. Fotos: a v1 grava `foto_enviada_por` igual a `pago_por` (só quem lança a despesa envia a foto). Se isso mudar, crie a coluna antes.
