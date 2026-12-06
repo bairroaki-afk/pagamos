@@ -12,7 +12,7 @@ export const SITE = {
   adsenseSlots: { topo: '', meio: '', fim: '' } as Record<'topo' | 'meio' | 'fim', string>,
   googleVerificacao: '',
   bingVerificacao: '',
-  gaId: '', // Tag do Google (Analytics 4), quando a propriedade for criada
+  gaId: 'GTM-MFSZNJTW', // Tag do Google da propriedade GA4 "pagamos.com.br" (criada em 06/12/2026); só carrega com consentimento
 };
 
 // Autor/editor responsável (E-E-A-T)
